@@ -454,11 +454,21 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
         lastAutoRefreshMs = System.currentTimeMillis()
         var totalAdded = 0
         totalAdded += runCatching { repository.scanAccessibleMediaStore() }.getOrDefault(0)
+        val activePersisted = runCatching {
+            appContext.contentResolver.persistedUriPermissions
+                .filter { it.isReadPermission }
+                .map { it.uri.toString() }
+                .toSet()
+        }.getOrNull()
         val folders = prefsRepo.preferences.first().linkedFolderUris
         folders.forEach { folderStr ->
-            totalAdded += runCatching {
-                repository.scanDocumentTree(Uri.parse(folderStr))
-            }.getOrDefault(0)
+            if (activePersisted != null && folderStr !in activePersisted) {
+                prefsRepo.removeLinkedFolderUri(folderStr)
+            } else {
+                totalAdded += runCatching {
+                    repository.scanDocumentTree(Uri.parse(folderStr))
+                }.getOrDefault(0)
+            }
         }
         if (totalAdded > 0 && (_selectedFilter.value == LibraryTabFilter.FAVORITES ||
                 _selectedFilter.value == LibraryTabFilter.STREAMS)

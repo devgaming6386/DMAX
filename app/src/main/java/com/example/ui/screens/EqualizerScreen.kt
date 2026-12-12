@@ -53,6 +53,9 @@ import com.example.data.model.EqBandUi
 import com.example.data.model.EqPresetUi
 import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.MonoTimeStyle
+import com.example.ui.theme.devaGlassCard
+import com.example.ui.theme.devaGlassChip
+import com.example.ui.theme.devaGlassOrb
 import com.example.util.formatFreqHz
 import kotlin.math.roundToInt
 
@@ -93,25 +96,7 @@ fun EqualizerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surfaceContainerHigh,
-                                MaterialTheme.colorScheme.surfaceContainer
-                            )
-                        )
-                    )
-                    .border(
-                        0.8.dp,
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
-                            )
-                        ),
-                        RoundedCornerShape(22.dp)
-                    )
+                    .devaGlassCard(shape = RoundedCornerShape(22.dp), highlighted = eqEnabled)
             ) {
                 Row(
                     modifier = Modifier
@@ -127,8 +112,7 @@ fun EqualizerScreen(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                .devaGlassOrb(),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -170,17 +154,7 @@ fun EqualizerScreen(
                         val selected = preset.id == selectedPresetId
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                                    else MaterialTheme.colorScheme.surfaceContainer
-                                )
-                                .border(
-                                    1.dp,
-                                    if (selected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                    CircleShape
-                                )
+                                .devaGlassChip(selected = selected)
                                 .clickable { onSelectPreset(preset) }
                                 .padding(horizontal = 15.dp, vertical = 8.dp)
                                 .testTag("eq_preset_${preset.id}")
@@ -201,13 +175,7 @@ fun EqualizerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(
-                        0.8.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                        RoundedCornerShape(24.dp)
-                    )
+                    .devaGlassCard(shape = RoundedCornerShape(24.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -220,7 +188,7 @@ fun EqualizerScreen(
                             .fillMaxWidth()
                             .height(112.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f))
                             .border(
                                 0.6.dp,
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
@@ -255,13 +223,7 @@ fun EqualizerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(
-                        0.8.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                        RoundedCornerShape(24.dp)
-                    )
+                    .devaGlassCard(shape = RoundedCornerShape(24.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -324,16 +286,10 @@ fun EqualizerScreen(
 
         // Speed & Pitch Control
         item {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(22.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        0.8.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                        RoundedCornerShape(22.dp)
-                    )
+                    .devaGlassCard(shape = RoundedCornerShape(22.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -368,16 +324,10 @@ fun EqualizerScreen(
 
         // Sleep Timer Card
         item {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(22.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        0.8.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                        RoundedCornerShape(22.dp)
-                    )
+                    .devaGlassCard(shape = RoundedCornerShape(22.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

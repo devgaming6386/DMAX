@@ -355,10 +355,12 @@ class MediaRepository(
 
     private companion object {
         val VIDEO_EXTENSIONS = setOf(
-            "mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v", "ts", "m2ts", "flv", "wmv", "mpg", "mpeg"
+            "mp4", "mkv", "webm", "mov", "avi", "3gp", "3gpp", "m4v", "ts", "m2ts",
+            "flv", "f4v", "wmv", "mpg", "mpeg", "m2v", "vob", "ogv", "rmvb", "asf", "divx"
         )
         val AUDIO_EXTENSIONS = setOf(
-            "mp3", "wav", "flac", "aac", "m4a", "ogg", "opus", "wma", "amr", "mid", "midi", "aiff", "alac"
+            "mp3", "wav", "flac", "aac", "m4a", "m4b", "m4p", "mp2", "ogg", "opus",
+            "wma", "amr", "3ga", "mid", "midi", "aiff", "alac", "mka", "ac3", "dts", "ape", "wv", "caf"
         )
     }
 

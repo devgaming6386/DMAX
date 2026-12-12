@@ -87,9 +87,9 @@ import com.example.i18n.LocalAppStrings
 import com.example.i18n.stringsForLanguage
 import com.example.ui.components.AddMediaSheet
 import com.example.ui.components.AddToPlaylistDialog
-import com.example.ui.components.MediaPermissionGuideDialog
 import com.example.ui.components.MediaTechnicalInfoDialog
 import com.example.ui.components.MiniPlayerBar
+import com.example.ui.components.PermissionsHubSheet
 import com.example.ui.components.StreamUrlDialog
 import com.example.ui.screens.EqualizerScreen
 import com.example.ui.screens.LibraryScreen
@@ -97,8 +97,10 @@ import com.example.ui.screens.NowPlayingScreen
 import com.example.ui.screens.PlaylistsScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.AmberGold
+import com.example.ui.theme.CoralRose
 import com.example.ui.theme.DevaMaxTheme
 import com.example.ui.theme.ElectricCyan
+import com.example.ui.theme.devaGlassCard
 import com.example.viewmodel.DevaMaxViewModel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.Serializable
@@ -220,8 +222,11 @@ fun DevaMaxApp(
     val launchScanDcim = {
         folderPickerLauncher.launch(externalFolderInitialUri("DCIM"))
     }
+    val launchScanPictures = {
+        folderPickerLauncher.launch(externalFolderInitialUri("Pictures"))
+    }
 
-    var showMediaGuide by remember(prefs.hasSeenMediaPrompt, prefs.linkedFolderUris.isEmpty()) {
+    var showPermissionsHub by remember(prefs.hasSeenMediaPrompt, prefs.linkedFolderUris.isEmpty()) {
         mutableStateOf(!prefs.hasSeenMediaPrompt && prefs.linkedFolderUris.isEmpty())
     }
 
@@ -355,7 +360,8 @@ fun DevaMaxApp(
                                         onScanMovies = launchScanMovies,
                                         onScanMusic = launchScanMusic,
                                         onScanDcim = launchScanDcim,
-                                        onRescanFolders = viewModel::rescanLinkedFolders
+                                        onRescanFolders = viewModel::rescanLinkedFolders,
+                                        onOpenPermissionsHub = { showPermissionsHub = true }
                                     )
                                 }
 
@@ -420,7 +426,8 @@ fun DevaMaxApp(
                                         onRescanFolders = viewModel::rescanLinkedFolders,
                                         onUnlinkFolder = viewModel::unlinkFolder,
                                         onPickVideo = launchPickVideos,
-                                        onPickAudio = launchPickAudioFiles
+                                        onPickAudio = launchPickAudioFiles,
+                                        onOpenPermissionsHub = { showPermissionsHub = true }
                                     )
                                 }
 
@@ -608,32 +615,43 @@ fun DevaMaxApp(
                 )
             }
 
-            if (showMediaGuide) {
-                MediaPermissionGuideDialog(
+            if (showPermissionsHub) {
+                PermissionsHubSheet(
+                    linkedFolderUris = prefs.linkedFolderUris,
+                    isScanning = isScanning,
                     onDismiss = {
-                        showMediaGuide = false
+                        showPermissionsHub = false
                         viewModel.markMediaPromptSeen()
                     },
                     onAllowMovies = {
-                        showMediaGuide = false
                         viewModel.markMediaPromptSeen()
                         launchScanMovies()
                     },
                     onAllowMusic = {
-                        showMediaGuide = false
                         viewModel.markMediaPromptSeen()
                         launchScanMusic()
                     },
                     onAllowDcim = {
-                        showMediaGuide = false
                         viewModel.markMediaPromptSeen()
                         launchScanDcim()
                     },
+                    onAllowPictures = {
+                        viewModel.markMediaPromptSeen()
+                        launchScanPictures()
+                    },
                     onAllowOtherFolder = {
-                        showMediaGuide = false
                         viewModel.markMediaPromptSeen()
                         launchScanFolder()
-                    }
+                    },
+                    onPickVideos = {
+                        viewModel.markMediaPromptSeen()
+                        launchPickVideos()
+                    },
+                    onPickAudio = {
+                        viewModel.markMediaPromptSeen()
+                        launchPickAudioFiles()
+                    },
+                    onRescanFolders = viewModel::rescanLinkedFolders
                 )
             }
         }
@@ -652,8 +670,9 @@ private fun externalFolderInitialUri(folderName: String): Uri? {
 
 @Composable
 private fun AmbientGlowBackdrop(isDarkSurface: Boolean) {
-    val amberAlpha = if (isDarkSurface) 0.14f else 0.08f
-    val cyanAlpha = if (isDarkSurface) 0.12f else 0.07f
+    val amberAlpha = if (isDarkSurface) 0.16f else 0.09f
+    val cyanAlpha = if (isDarkSurface) 0.14f else 0.08f
+    val roseAlpha = if (isDarkSurface) 0.09f else 0.05f
     Canvas(modifier = Modifier.fillMaxSize()) {
         val topRightCenter = Offset(x = size.width * 0.9f, y = size.height * 0.08f)
         val topRightRadius = size.maxDimension * 0.55f
@@ -665,6 +684,18 @@ private fun AmbientGlowBackdrop(isDarkSurface: Boolean) {
             ),
             radius = topRightRadius,
             center = topRightCenter
+        )
+
+        val midCenter = Offset(x = size.width * 0.78f, y = size.height * 0.48f)
+        val midRadius = size.maxDimension * 0.46f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(CoralRose.copy(alpha = roseAlpha), Color.Transparent),
+                center = midCenter,
+                radius = midRadius
+            ),
+            radius = midRadius,
+            center = midCenter
         )
 
         val bottomLeftCenter = Offset(x = size.width * 0.12f, y = size.height * 0.85f)
@@ -688,25 +719,11 @@ private fun FloatingBottomDock(
     onSelect: (Any) -> Unit
 ) {
     val dockShape = RoundedCornerShape(26.dp)
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 2.dp)
-            .border(
-                width = 1.dp,
-                brush = Brush.horizontalGradient(
-                    listOf(
-                        AmberGold.copy(alpha = 0.35f),
-                        ElectricCyan.copy(alpha = 0.28f),
-                        AmberGold.copy(alpha = 0.35f)
-                    )
-                ),
-                shape = dockShape
-            ),
-        shape = dockShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
-        tonalElevation = 10.dp,
-        shadowElevation = 14.dp
+            .devaGlassCard(shape = dockShape, borderWidth = 1.dp)
     ) {
         Row(
             modifier = Modifier

@@ -54,6 +54,8 @@ import com.example.data.local.MediaItemEntity
 import com.example.data.local.PlaylistWithMedia
 import com.example.i18n.LocalAppStrings
 import com.example.ui.components.MediaThumbnailBox
+import com.example.ui.theme.devaGlassCard
+import com.example.ui.theme.devaGlassOrb
 import com.example.util.formatDurationMs
 
 @Composable
@@ -129,20 +131,7 @@ fun PlaylistsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
-                                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f)
-                                        )
-                                    )
-                                )
-                                .border(
-                                    0.8.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                                    RoundedCornerShape(24.dp)
-                                )
+                                .devaGlassCard(shape = RoundedCornerShape(24.dp))
                         ) {
                             Column(
                                 modifier = Modifier.padding(32.dp),
@@ -152,8 +141,7 @@ fun PlaylistsScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(64.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                        .devaGlassOrb(shape = CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -176,20 +164,7 @@ fun PlaylistsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
-                                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f)
-                                        )
-                                    )
-                                )
-                                .border(
-                                    0.8.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                                    RoundedCornerShape(20.dp)
-                                )
+                                .devaGlassCard(shape = RoundedCornerShape(20.dp))
                                 .clickable { selectedPlaylistId = pl.playlist.id }
                                 .testTag("playlist_card_${pl.playlist.id}")
                         ) {
@@ -372,13 +347,11 @@ private fun PlaylistDetailView(
 
         items(playlist.items.indices.toList(), key = { playlist.items[it].id }) { index ->
             val media = playlist.items[index]
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { onPlayItem(index) },
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(16.dp)
+                    .devaGlassCard(shape = RoundedCornerShape(18.dp))
+                    .clickable { onPlayItem(index) }
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),

@@ -85,6 +85,8 @@ import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LightBg
 import com.example.ui.theme.MonoTimeStyle
 import com.example.ui.theme.ObsidianBg
+import com.example.ui.theme.devaGlassCard
+import com.example.ui.theme.devaGlassOrb
 
 @Composable
 fun SettingsScreen(
@@ -106,6 +108,7 @@ fun SettingsScreen(
     onUnlinkFolder: (String) -> Unit = {},
     onPickVideo: () -> Unit = {},
     onPickAudio: () -> Unit = {},
+    onOpenPermissionsHub: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -147,25 +150,7 @@ fun SettingsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                                MaterialTheme.colorScheme.surfaceContainer
-                            )
-                        )
-                    )
-                    .border(
-                        1.dp,
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
-                            )
-                        ),
-                        RoundedCornerShape(22.dp)
-                    )
+                    .devaGlassCard(shape = RoundedCornerShape(22.dp), highlighted = true)
                     .clickable { showLanguageSheet = true }
                     .testTag("language_picker_card")
             ) {
@@ -177,8 +162,7 @@ fun SettingsScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                            .devaGlassOrb(),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -207,22 +191,15 @@ fun SettingsScreen(
             }
         }
 
-        // Phone Media Access & Permissions Card
+        // Phone Media Access & Permissions Hub Card
         item {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(22.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        Brush.horizontalGradient(
-                            listOf(
-                                AmberGold.copy(alpha = 0.5f),
-                                ElectricCyan.copy(alpha = 0.35f)
-                            )
-                        ),
-                        RoundedCornerShape(22.dp)
+                    .devaGlassCard(
+                        shape = RoundedCornerShape(22.dp),
+                        accentColor = AmberGold,
+                        secondaryAccent = ElectricCyan
                     )
                     .testTag("settings_permissions_card")
             ) {
@@ -237,20 +214,31 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(AmberGold.copy(alpha = 0.16f)),
+                                .devaGlassOrb(accentColor = AmberGold),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Default.PermMedia, null, tint = AmberGold)
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.mediaAccessTitle, style = MaterialTheme.typography.titleMedium)
+                            Text(strings.permissionsHubTitle, style = MaterialTheme.typography.titleMedium)
                             Text(
                                 text = strings.mediaAccessSubtitle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+
+                    Button(
+                        onClick = onOpenPermissionsHub,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_open_permissions_hub_btn")
+                    ) {
+                        Icon(Icons.Default.Security, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.permissionsHubTitle)
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -440,12 +428,10 @@ fun SettingsScreen(
 
         // Theme Swatch Cards
         item {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(22.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                    .devaGlassCard(shape = RoundedCornerShape(22.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -516,12 +502,10 @@ fun SettingsScreen(
 
         // Playback & Gestures
         item {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(22.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                    .devaGlassCard(shape = RoundedCornerShape(22.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -564,12 +548,10 @@ fun SettingsScreen(
 
         // Subtitle Style Customizer
         item {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(22.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                    .devaGlassCard(shape = RoundedCornerShape(22.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

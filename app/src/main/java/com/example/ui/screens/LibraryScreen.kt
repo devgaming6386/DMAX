@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
@@ -74,6 +75,9 @@ import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CoralRose
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.MonoTimeStyle
+import com.example.ui.theme.devaGlassCard
+import com.example.ui.theme.devaGlassChip
+import com.example.ui.theme.devaGlassOrb
 import com.example.util.formatDurationMs
 import com.example.viewmodel.LibraryTabFilter
 
@@ -108,6 +112,7 @@ fun LibraryScreen(
     onScanMusic: () -> Unit = {},
     onScanDcim: () -> Unit = {},
     onRescanFolders: () -> Unit = {},
+    onOpenPermissionsHub: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
@@ -340,22 +345,17 @@ fun LibraryScreen(
                     )
                 }
 
-                // Phone Media Folder Grant / Auto-Sync Card
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f),
-                    shape = RoundedCornerShape(18.dp),
+                // Sleek Frosted Glass Phone Media & Permissions Card
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(
-                            0.9.dp,
-                            Brush.horizontalGradient(
-                                listOf(
-                                    AmberGold.copy(alpha = 0.45f),
-                                    ElectricCyan.copy(alpha = 0.35f)
-                                )
-                            ),
-                            RoundedCornerShape(18.dp)
+                        .devaGlassCard(
+                            shape = RoundedCornerShape(20.dp),
+                            accentColor = AmberGold,
+                            secondaryAccent = ElectricCyan,
+                            highlighted = linkedFoldersCount == 0
                         )
+                        .clickable(onClick = onOpenPermissionsHub)
                         .testTag("library_grant_folder_card")
                 ) {
                     Column(
@@ -368,21 +368,20 @@ fun LibraryScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(AmberGold.copy(alpha = 0.16f)),
+                                    .size(40.dp)
+                                    .devaGlassOrb(accentColor = AmberGold),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.FolderOpen,
-                                    contentDescription = strings.scanFolder,
+                                    imageVector = Icons.Default.Security,
+                                    contentDescription = strings.permissionsHubTitle,
                                     tint = AmberGold,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (linkedFoldersCount == 0) strings.autoDiscoverTitle else "${strings.linkedFoldersCount}: $linkedFoldersCount",
+                                    text = if (linkedFoldersCount == 0) strings.permissionsHubTitle else "${strings.linkedFoldersCount}: $linkedFoldersCount",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -405,6 +404,21 @@ fun LibraryScreen(
                                         tint = ElectricCyan
                                     )
                                 }
+                            }
+                            Surface(
+                                color = AmberGold.copy(alpha = 0.2f),
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onOpenPermissionsHub)
+                                    .testTag("library_open_permissions_hub_btn")
+                            ) {
+                                Text(
+                                    text = strings.permissionsHubBadge,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AmberGold,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                )
                             }
                         }
 
@@ -435,28 +449,6 @@ fun LibraryScreen(
                                 Icon(Icons.Default.MusicNote, null, tint = CoralRose, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(5.dp))
                                 Text(strings.allowMusicFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedButton(
-                                onClick = onScanDcim,
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(strings.allowDcimFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            OutlinedButton(
-                                onClick = onScanFolder,
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(strings.anyFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -496,9 +488,9 @@ fun LibraryScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(18.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f),
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.68f),
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                         focusedBorderColor = MaterialTheme.colorScheme.primary
                     ),
                     modifier = Modifier
@@ -507,27 +499,19 @@ fun LibraryScreen(
                 )
 
                 Box {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(16.dp),
+                    Box(
                         modifier = Modifier
                             .size(54.dp)
-                            .border(
-                                0.8.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
+                            .devaGlassCard(shape = RoundedCornerShape(16.dp))
                             .clickable { sortMenuOpen = true }
-                            .testTag("library_sort_btn")
+                            .testTag("library_sort_btn"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Sort,
-                                contentDescription = strings.sortBy,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Sort,
+                            contentDescription = strings.sortBy,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                     DropdownMenu(
                         expanded = sortMenuOpen,
@@ -574,27 +558,9 @@ fun LibraryScreen(
                 )
                 items(tabs) { (filter, label) ->
                     val selected = selectedFilter == filter
-                    val bg by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
-                        },
-                        label = "chip_bg"
-                    )
-                    val borderColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        },
-                        label = "chip_border"
-                    )
                     Box(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(bg)
-                            .border(1.dp, borderColor, CircleShape)
+                            .devaGlassChip(selected = selected)
                             .clickable { onFilterChange(filter) }
                             .padding(horizontal = 16.dp, vertical = 9.dp)
                             .testTag("filter_chip_${filter.name.lowercase()}")
@@ -792,12 +758,9 @@ private fun ContinuePlayingCard(
     Box(
         modifier = Modifier
             .width(184.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(
-                0.8.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                RoundedCornerShape(20.dp)
+            .devaGlassCard(
+                shape = RoundedCornerShape(20.dp),
+                accentColor = if (media.mediaType.isVideo) AmberGold else ElectricCyan
             )
             .clickable(onClick = onClick)
     ) {
