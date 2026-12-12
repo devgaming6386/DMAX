@@ -17,39 +17,76 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun Modifier.devaGlassCard(
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(24.dp),
     accentColor: Color = MaterialTheme.colorScheme.primary,
     secondaryAccent: Color = MaterialTheme.colorScheme.secondary,
     highlighted: Boolean = false,
-    borderWidth: Dp = if (highlighted) 1.25.dp else 0.9.dp
+    borderWidth: Dp = if (highlighted) 1.3.dp else 0.95.dp
 ): Modifier {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val baseColor = if (highlighted) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.34f else 0.45f)
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.36f else 0.48f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.70f else 0.84f)
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.62f else 0.78f)
     }
-    val topSheen = if (isDark) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.58f)
-    val midSheen = if (isDark) Color.White.copy(alpha = 0.025f) else Color.White.copy(alpha = 0.18f)
-    val borderTop = if (isDark) Color.White.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.85f)
-    val borderTail = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val topSheen = if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.68f)
+    val midSheen = if (isDark) Color.White.copy(alpha = 0.03f) else Color.White.copy(alpha = 0.22f)
+    val rimGlow = if (isDark) accentColor.copy(alpha = 0.08f) else secondaryAccent.copy(alpha = 0.06f)
+    val borderTop = if (isDark) Color.White.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.90f)
+    val borderTail = if (isDark) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
 
     return this
         .clip(shape)
         .background(baseColor)
         .background(
             Brush.verticalGradient(
-                listOf(topSheen, midSheen, Color.Transparent)
+                listOf(topSheen, midSheen, rimGlow)
             )
         )
         .border(
             width = borderWidth,
             brush = Brush.linearGradient(
                 listOf(
-                    if (highlighted) accentColor.copy(alpha = 0.85f) else borderTop,
-                    accentColor.copy(alpha = if (highlighted) 0.55f else 0.28f),
-                    secondaryAccent.copy(alpha = if (highlighted) 0.50f else 0.22f),
+                    if (highlighted) accentColor.copy(alpha = 0.90f) else borderTop,
+                    accentColor.copy(alpha = if (highlighted) 0.58f else 0.32f),
+                    secondaryAccent.copy(alpha = if (highlighted) 0.54f else 0.26f),
                     borderTail
+                )
+            ),
+            shape = shape
+        )
+}
+
+@Composable
+fun Modifier.devaCrystalBanner(
+    shape: Shape = RoundedCornerShape(28.dp),
+    accentColor: Color = AmberGold,
+    secondaryAccent: Color = ElectricCyan
+): Modifier {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return this
+        .clip(shape)
+        .background(
+            if (isDark) Color(0xFF0A142B).copy(alpha = 0.72f)
+            else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f)
+        )
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    secondaryAccent.copy(alpha = if (isDark) 0.16f else 0.12f),
+                    Color.White.copy(alpha = if (isDark) 0.07f else 0.45f),
+                    accentColor.copy(alpha = if (isDark) 0.14f else 0.10f)
+                )
+            )
+        )
+        .border(
+            width = 1.25.dp,
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = if (isDark) 0.48f else 0.92f),
+                    secondaryAccent.copy(alpha = 0.60f),
+                    accentColor.copy(alpha = 0.62f),
+                    Color.White.copy(alpha = if (isDark) 0.14f else 0.40f)
                 )
             ),
             shape = shape
@@ -64,18 +101,18 @@ fun Modifier.devaGlassChip(
 ): Modifier {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val bg = if (selected) {
-        accentColor.copy(alpha = if (isDark) 0.22f else 0.16f)
+        accentColor.copy(alpha = if (isDark) 0.24f else 0.18f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.62f else 0.82f)
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.56f else 0.78f)
     }
-    val sheen = if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.48f)
+    val sheen = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.55f)
     val borderBrush = if (selected) {
-        Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.9f), ElectricCyan.copy(alpha = 0.65f)))
+        Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.95f), ElectricCyan.copy(alpha = 0.75f)))
     } else {
         Brush.horizontalGradient(
             listOf(
-                if (isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.70f),
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.75f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.48f)
             )
         )
     }
@@ -84,29 +121,29 @@ fun Modifier.devaGlassChip(
         .clip(shape)
         .background(bg)
         .background(Brush.verticalGradient(listOf(sheen, Color.Transparent)))
-        .border(width = if (selected) 1.1.dp else 0.8.dp, brush = borderBrush, shape = shape)
+        .border(width = if (selected) 1.2.dp else 0.85.dp, brush = borderBrush, shape = shape)
 }
 
 @Composable
 fun Modifier.devaGlassOrb(
     accentColor: Color = MaterialTheme.colorScheme.primary,
-    shape: Shape = RoundedCornerShape(13.dp)
+    shape: Shape = RoundedCornerShape(14.dp)
 ): Modifier {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return this
         .clip(shape)
-        .background(accentColor.copy(alpha = if (isDark) 0.18f else 0.14f))
+        .background(accentColor.copy(alpha = if (isDark) 0.20f else 0.15f))
         .background(
             Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (isDark) 0.14f else 0.42f), Color.Transparent)
+                listOf(Color.White.copy(alpha = if (isDark) 0.18f else 0.48f), Color.Transparent)
             )
         )
         .border(
-            width = 0.9.dp,
+            width = 1.dp,
             brush = Brush.linearGradient(
                 listOf(
-                    Color.White.copy(alpha = if (isDark) 0.36f else 0.78f),
-                    accentColor.copy(alpha = 0.42f)
+                    Color.White.copy(alpha = if (isDark) 0.44f else 0.85f),
+                    accentColor.copy(alpha = 0.48f)
                 )
             ),
             shape = shape

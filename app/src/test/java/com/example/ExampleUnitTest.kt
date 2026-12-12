@@ -14,7 +14,8 @@ class ExampleUnitTest {
     assertEquals(24, AppLanguage.entries.size)
     AppLanguage.entries.forEach { lang ->
       val s = stringsForLanguage(lang)
-      assertTrue(s.navLibrary.isNotBlank())
+      assertTrue(s.resolvedNavVideos.isNotBlank())
+      assertTrue(s.resolvedNavSongs.isNotBlank())
       assertTrue(s.navPlaylists.isNotBlank())
       assertTrue(s.navEqualizer.isNotBlank())
       assertTrue(s.navSettings.isNotBlank())

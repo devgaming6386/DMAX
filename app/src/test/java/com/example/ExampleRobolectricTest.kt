@@ -28,7 +28,8 @@ class ExampleRobolectricTest {
     assertEquals(24, AppLanguage.entries.size)
     AppLanguage.entries.forEach { lang ->
       val s = stringsForLanguage(lang)
-      assertTrue(s.navLibrary.isNotBlank())
+      assertTrue(s.resolvedNavVideos.isNotBlank())
+      assertTrue(s.resolvedNavSongs.isNotBlank())
       assertTrue(s.navPlaylists.isNotBlank())
       assertTrue(s.navEqualizer.isNotBlank())
       assertTrue(s.navSettings.isNotBlank())
@@ -40,5 +41,13 @@ class ExampleRobolectricTest {
     assertEquals("00:00", formatDurationMs(0L))
     assertEquals("01:05", formatDurationMs(65_000L))
     assertEquals("1:02:03", formatDurationMs(3_723_000L))
+  }
+
+  @Test
+  fun `media type strictly separates video and song flags`() {
+    assertTrue(com.example.data.model.MediaType.VIDEO.isVideo)
+    assertTrue(com.example.data.model.MediaType.STREAM_VIDEO.isVideo)
+    assertTrue(!com.example.data.model.MediaType.AUDIO.isVideo)
+    assertTrue(!com.example.data.model.MediaType.STREAM_AUDIO.isVideo)
   }
 }

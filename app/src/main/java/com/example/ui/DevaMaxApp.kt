@@ -1,8 +1,5 @@
 package com.example.ui
 
-import android.net.Uri
-import android.os.Build
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,9 +49,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
@@ -112,17 +111,16 @@ import com.example.data.local.MediaItemEntity
 import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
 import com.example.i18n.stringsForLanguage
-import com.example.ui.components.AddMediaSheet
 import com.example.ui.components.AddToPlaylistDialog
 import com.example.ui.components.MediaTechnicalInfoDialog
 import com.example.ui.components.MiniPlayerBar
-import com.example.ui.components.PermissionsHubSheet
 import com.example.ui.components.StreamUrlDialog
 import com.example.ui.screens.EqualizerScreen
-import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.NowPlayingScreen
 import com.example.ui.screens.PlaylistsScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SongsScreen
+import com.example.ui.screens.VideosScreen
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CoralRose
 import com.example.ui.theme.DevaMaxTheme
@@ -134,7 +132,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-@Serializable object LibraryRoute
+@Serializable object VideosRoute
+@Serializable object SongsRoute
 @Serializable object PlaylistsRoute
 @Serializable object EqualizerRoute
 @Serializable object SettingsRoute
@@ -151,13 +150,18 @@ fun DevaMaxApp(
     val strings = remember(prefs.language) { stringsForLanguage(prefs.language) }
     val layoutDirection = if (prefs.language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    val filteredMedia by viewModel.filteredMedia.collectAsStateWithLifecycle()
+    val videoItems by viewModel.videoItems.collectAsStateWithLifecycle()
+    val songItems by viewModel.songItems.collectAsStateWithLifecycle()
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
-    val continueItems by viewModel.continuePlaying.collectAsStateWithLifecycle()
+    val continueVideos by viewModel.continueVideos.collectAsStateWithLifecycle()
+    val continueSongs by viewModel.continueSongs.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
-    val sortOption by viewModel.sortOption.collectAsStateWithLifecycle()
+    val videoSearchQuery by viewModel.videoSearchQuery.collectAsStateWithLifecycle()
+    val videoSubFilter by viewModel.videoSubFilter.collectAsStateWithLifecycle()
+    val videoSortOption by viewModel.videoSortOption.collectAsStateWithLifecycle()
+    val songSearchQuery by viewModel.songSearchQuery.collectAsStateWithLifecycle()
+    val songSubFilter by viewModel.songSubFilter.collectAsStateWithLifecycle()
+    val songSortOption by viewModel.songSortOption.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
     val eqBands by viewModel.eqBands.collectAsStateWithLifecycle()
@@ -179,8 +183,8 @@ fun DevaMaxApp(
     }
     val bookmarks by bookmarksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    var showAddSheet by remember { mutableStateOf(false) }
     var showStreamDialog by remember { mutableStateOf(false) }
+    var streamDefaultIsVideo by remember { mutableStateOf(true) }
     var playlistPickerTarget by remember { mutableStateOf<MediaItemEntity?>(null) }
     var infoDialogTarget by remember { mutableStateOf<MediaItemEntity?>(null) }
 
@@ -243,27 +247,12 @@ fun DevaMaxApp(
     val launchScanFolder = {
         folderPickerLauncher.launch(null)
     }
-    val launchScanMovies = {
-        folderPickerLauncher.launch(externalFolderInitialUri("Movies"))
-    }
-    val launchScanMusic = {
-        folderPickerLauncher.launch(externalFolderInitialUri("Music"))
-    }
-    val launchScanDcim = {
-        folderPickerLauncher.launch(externalFolderInitialUri("DCIM"))
-    }
-    val launchScanPictures = {
-        folderPickerLauncher.launch(externalFolderInitialUri("Pictures"))
-    }
 
-    var showPermissionsHub by remember(prefs.hasSeenMediaPrompt, prefs.linkedFolderUris.isEmpty()) {
-        mutableStateOf(!prefs.hasSeenMediaPrompt && prefs.linkedFolderUris.isEmpty())
-    }
     var showLaunchSplash by rememberSaveable { mutableStateOf(!isInPipMode) }
 
     LaunchedEffect(showLaunchSplash) {
         if (showLaunchSplash) {
-            delay(1150L)
+            delay(800L)
             showLaunchSplash = false
         }
     }
@@ -294,7 +283,8 @@ fun DevaMaxApp(
                 }
 
                 val navItems = listOf(
-                    Triple(LibraryRoute, strings.navLibrary, Pair(Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary)),
+                    Triple(VideosRoute, strings.resolvedNavVideos, Pair(Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary)),
+                    Triple(SongsRoute, strings.resolvedNavSongs, Pair(Icons.Filled.MusicNote, Icons.Outlined.MusicNote)),
                     Triple(PlaylistsRoute, strings.navPlaylists, Pair(Icons.AutoMirrored.Filled.QueueMusic, Icons.AutoMirrored.Outlined.QueueMusic)),
                     Triple(EqualizerRoute, strings.navEqualizer, Pair(Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq)),
                     Triple(SettingsRoute, strings.navSettings, Pair(Icons.Filled.Settings, Icons.Outlined.Settings))
@@ -302,7 +292,7 @@ fun DevaMaxApp(
 
                 val navigateTopLevel: (Any) -> Unit = { route ->
                     navController.navigate(route) {
-                        popUpTo<LibraryRoute> { saveState = true }
+                        popUpTo<VideosRoute> { saveState = true }
                         launchSingleTop = true
                         restoreState = true
                     }
@@ -330,7 +320,8 @@ fun DevaMaxApp(
                             ) {
                                 navItems.forEach { (route, label, icons) ->
                                     val selected = when (route) {
-                                        is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
+                                        is VideosRoute -> currentDestination?.hasRoute<VideosRoute>() == true
+                                        is SongsRoute -> currentDestination?.hasRoute<SongsRoute>() == true
                                         is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true
                                         is EqualizerRoute -> currentDestination?.hasRoute<EqualizerRoute>() == true
                                         is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
@@ -355,44 +346,45 @@ fun DevaMaxApp(
                         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                             NavHost(
                                 navController = navController,
-                                startDestination = LibraryRoute,
+                                startDestination = VideosRoute,
                                 enterTransition = { fadeIn(tween(200)) },
                                 exitTransition = { fadeOut(tween(180)) }
                             ) {
-                                composable<LibraryRoute> {
-                                    LibraryScreen(
-                                        mediaItems = filteredMedia,
-                                        continueItems = continueItems,
+                                composable<VideosRoute> {
+                                    VideosScreen(
+                                        videoItems = videoItems,
+                                        continueVideos = continueVideos,
                                         currentMediaId = currentMediaId,
-                                        searchQuery = searchQuery,
-                                        selectedFilter = selectedFilter,
-                                        sortOption = sortOption,
-                                        onSearchQueryChange = viewModel::setSearchQuery,
-                                        onFilterChange = viewModel::setFilter,
-                                        onSortChange = viewModel::setSortOption,
+                                        searchQuery = videoSearchQuery,
+                                        selectedFilter = videoSubFilter,
+                                        sortOption = videoSortOption,
+                                        onSearchQueryChange = viewModel::setVideoSearchQuery,
+                                        onFilterChange = viewModel::setVideoSubFilter,
+                                        onSortChange = viewModel::setVideoSortOption,
                                         onPlayMedia = { media ->
-                                            val queue = filteredMedia.ifEmpty { allMedia }
+                                            val queue = videoItems.ifEmpty { allMedia.filter { it.mediaType.isVideo } }
                                             viewModel.playMedia(media, queue)
                                             navController.navigate(NowPlayingRoute)
                                         },
                                         onPlayAll = {
-                                            val list = filteredMedia.ifEmpty { allMedia }
+                                            val list = videoItems.ifEmpty { allMedia.filter { it.mediaType.isVideo } }
                                             if (list.isNotEmpty()) {
                                                 viewModel.playMedia(list.first(), list)
                                                 navController.navigate(NowPlayingRoute)
                                             }
                                         },
                                         onShuffleAll = {
-                                            val list = filteredMedia.ifEmpty { allMedia }.shuffled()
+                                            val list = videoItems.ifEmpty { allMedia.filter { it.mediaType.isVideo } }.shuffled()
                                             if (list.isNotEmpty()) {
                                                 viewModel.playMedia(list.first(), list)
                                                 navController.navigate(NowPlayingRoute)
                                             }
                                         },
                                         onPickVideo = launchPickVideos,
-                                        onPickAudio = launchPickAudioFiles,
-                                        onOpenStreamDialog = { showStreamDialog = true },
-                                        onOpenAddSheet = { showAddSheet = true },
+                                        onOpenVideoStream = {
+                                            streamDefaultIsVideo = true
+                                            showStreamDialog = true
+                                        },
                                         onToggleFavorite = viewModel::toggleFavorite,
                                         onPlayNext = viewModel::playNextInQueue,
                                         onAddToQueue = viewModel::addToQueue,
@@ -402,11 +394,55 @@ fun DevaMaxApp(
                                         linkedFoldersCount = prefs.linkedFolderUris.size,
                                         isScanning = isScanning,
                                         onScanFolder = launchScanFolder,
-                                        onScanMovies = launchScanMovies,
-                                        onScanMusic = launchScanMusic,
-                                        onScanDcim = launchScanDcim,
-                                        onRescanFolders = viewModel::rescanLinkedFolders,
-                                        onOpenPermissionsHub = { showPermissionsHub = true }
+                                        onRescanFolders = viewModel::rescanLinkedFolders
+                                    )
+                                }
+
+                                composable<SongsRoute> {
+                                    SongsScreen(
+                                        songItems = songItems,
+                                        continueSongs = continueSongs,
+                                        currentMediaId = currentMediaId,
+                                        searchQuery = songSearchQuery,
+                                        selectedFilter = songSubFilter,
+                                        sortOption = songSortOption,
+                                        onSearchQueryChange = viewModel::setSongSearchQuery,
+                                        onFilterChange = viewModel::setSongSubFilter,
+                                        onSortChange = viewModel::setSongSortOption,
+                                        onPlayMedia = { media ->
+                                            val queue = songItems.ifEmpty { allMedia.filter { !it.mediaType.isVideo } }
+                                            viewModel.playMedia(media, queue)
+                                            navController.navigate(NowPlayingRoute)
+                                        },
+                                        onPlayAll = {
+                                            val list = songItems.ifEmpty { allMedia.filter { !it.mediaType.isVideo } }
+                                            if (list.isNotEmpty()) {
+                                                viewModel.playMedia(list.first(), list)
+                                                navController.navigate(NowPlayingRoute)
+                                            }
+                                        },
+                                        onShuffleAll = {
+                                            val list = songItems.ifEmpty { allMedia.filter { !it.mediaType.isVideo } }.shuffled()
+                                            if (list.isNotEmpty()) {
+                                                viewModel.playMedia(list.first(), list)
+                                                navController.navigate(NowPlayingRoute)
+                                            }
+                                        },
+                                        onPickSong = launchPickAudioFiles,
+                                        onOpenAudioStream = {
+                                            streamDefaultIsVideo = false
+                                            showStreamDialog = true
+                                        },
+                                        onToggleFavorite = viewModel::toggleFavorite,
+                                        onPlayNext = viewModel::playNextInQueue,
+                                        onAddToQueue = viewModel::addToQueue,
+                                        onAddToPlaylist = { playlistPickerTarget = it },
+                                        onShowInfo = { infoDialogTarget = it },
+                                        onDeleteMedia = viewModel::deleteMedia,
+                                        linkedFoldersCount = prefs.linkedFolderUris.size,
+                                        isScanning = isScanning,
+                                        onScanFolder = launchScanFolder,
+                                        onRescanFolders = viewModel::rescanLinkedFolders
                                     )
                                 }
 
@@ -466,13 +502,10 @@ fun DevaMaxApp(
                                         onClearHistory = viewModel::clearHistory,
                                         isScanning = isScanning,
                                         onScanFolder = launchScanFolder,
-                                        onScanMovies = launchScanMovies,
-                                        onScanMusic = launchScanMusic,
                                         onRescanFolders = viewModel::rescanLinkedFolders,
                                         onUnlinkFolder = viewModel::unlinkFolder,
                                         onPickVideo = launchPickVideos,
-                                        onPickAudio = launchPickAudioFiles,
-                                        onOpenPermissionsHub = { showPermissionsHub = true }
+                                        onPickAudio = launchPickAudioFiles
                                     )
                                 }
 
@@ -536,7 +569,7 @@ fun DevaMaxApp(
                                         onEnterPip = onEnterPip,
                                         onOpenEqualizer = {
                                             navController.navigate(EqualizerRoute) {
-                                                popUpTo<LibraryRoute> { saveState = true }
+                                                popUpTo<VideosRoute> { saveState = true }
                                                 launchSingleTop = true
                                                 restoreState = true
                                             }
@@ -585,7 +618,8 @@ fun DevaMaxApp(
                                             navItems = navItems,
                                             isSelected = { route ->
                                                 when (route) {
-                                                    is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
+                                                    is VideosRoute -> currentDestination?.hasRoute<VideosRoute>() == true
+                                                    is SongsRoute -> currentDestination?.hasRoute<SongsRoute>() == true
                                                     is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true
                                                     is EqualizerRoute -> currentDestination?.hasRoute<EqualizerRoute>() == true
                                                     is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
@@ -633,18 +667,9 @@ fun DevaMaxApp(
                 }
             }
 
-            if (showAddSheet) {
-                AddMediaSheet(
-                    onDismiss = { showAddSheet = false },
-                    onScanFolder = launchScanFolder,
-                    onPickVideos = launchPickVideos,
-                    onPickAudioFiles = launchPickAudioFiles,
-                    onOpenStreamDialog = { showStreamDialog = true }
-                )
-            }
-
             if (showStreamDialog) {
                 StreamUrlDialog(
+                    defaultIsVideo = streamDefaultIsVideo,
                     onDismiss = { showStreamDialog = false },
                     onConfirm = { url, title, isVideo ->
                         showStreamDialog = false
@@ -670,58 +695,8 @@ fun DevaMaxApp(
                     onDismiss = { infoDialogTarget = null }
                 )
             }
-
-            if (showPermissionsHub && !showLaunchSplash) {
-                PermissionsHubSheet(
-                    linkedFolderUris = prefs.linkedFolderUris,
-                    isScanning = isScanning,
-                    onDismiss = {
-                        showPermissionsHub = false
-                        viewModel.markMediaPromptSeen()
-                    },
-                    onAllowMovies = {
-                        viewModel.markMediaPromptSeen()
-                        launchScanMovies()
-                    },
-                    onAllowMusic = {
-                        viewModel.markMediaPromptSeen()
-                        launchScanMusic()
-                    },
-                    onAllowDcim = {
-                        viewModel.markMediaPromptSeen()
-                        launchScanDcim()
-                    },
-                    onAllowPictures = {
-                        viewModel.markMediaPromptSeen()
-                        launchScanPictures()
-                    },
-                    onAllowOtherFolder = {
-                        viewModel.markMediaPromptSeen()
-                        launchScanFolder()
-                    },
-                    onPickVideos = {
-                        viewModel.markMediaPromptSeen()
-                        launchPickVideos()
-                    },
-                    onPickAudio = {
-                        viewModel.markMediaPromptSeen()
-                        launchPickAudioFiles()
-                    },
-                    onRescanFolders = viewModel::rescanLinkedFolders
-                )
-            }
         }
     }
-}
-
-private fun externalFolderInitialUri(folderName: String): Uri? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
-    return runCatching {
-        DocumentsContract.buildDocumentUri(
-            "com.android.externalstorage.documents",
-            "primary:$folderName"
-        )
-    }.getOrNull()
 }
 
 @Composable
@@ -778,14 +753,14 @@ private fun FloatingBottomDock(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
             .devaGlassCard(shape = dockShape, borderWidth = 1.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 4.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             navItems.forEach { (route, label, icons) ->
@@ -822,11 +797,11 @@ private fun FloatingBottomDock(
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(pillBg)
-                        .border(0.8.dp, pillBorder, RoundedCornerShape(20.dp))
+                        .border(0.8.dp, pillBorder, RoundedCornerShape(18.dp))
                         .clickable { onSelect(route) }
-                        .padding(vertical = 6.dp, horizontal = 4.dp)
+                        .padding(vertical = 6.dp, horizontal = 2.dp)
                         .testTag("nav_${route::class.simpleName}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -835,7 +810,7 @@ private fun FloatingBottomDock(
                         imageVector = if (selected) icons.first else icons.second,
                         contentDescription = label,
                         tint = contentTint,
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = label,
@@ -852,7 +827,7 @@ private fun FloatingBottomDock(
 }
 
 @Composable
-private fun DevaMaxLaunchOverlay(appName: String) {
+internal fun DevaMaxLaunchOverlay(appName: String) {
     val logoScale = remember { Animatable(0.66f) }
     val titleAlpha = remember { Animatable(0f) }
     val sweepFraction = remember { Animatable(0.08f) }
@@ -899,7 +874,7 @@ private fun DevaMaxLaunchOverlay(appName: String) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF050C1C)),
+            .background(Color(0xFF000E28)),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -922,7 +897,8 @@ private fun DevaMaxLaunchOverlay(appName: String) {
             val outerArcRadius = 112.dp.toPx() * logoScale.value
             drawArc(
                 brush = Brush.sweepGradient(
-                    listOf(AmberGold, ElectricCyan, Color.Transparent, AmberGold)
+                    colors = listOf(AmberGold, ElectricCyan, Color.Transparent, AmberGold),
+                    center = center
                 ),
                 startAngle = ringRotation,
                 sweepAngle = 250f,
@@ -935,7 +911,8 @@ private fun DevaMaxLaunchOverlay(appName: String) {
             val innerArcRadius = 92.dp.toPx() * logoScale.value
             drawArc(
                 brush = Brush.sweepGradient(
-                    listOf(ElectricCyan, Color.Transparent, AmberGold.copy(alpha = 0.7f), ElectricCyan)
+                    colors = listOf(ElectricCyan, Color.Transparent, AmberGold.copy(alpha = 0.7f), ElectricCyan),
+                    center = center
                 ),
                 startAngle = -ringRotation * 1.4f,
                 sweepAngle = 210f,
@@ -999,9 +976,9 @@ private fun DevaMaxLaunchOverlay(appName: String) {
                             )
                         )
                         Text(
-                            text = "ULTRA HD CINEMA & HI-FI",
+                            text = "CRYSTAL GLASS • HI-FI & 4K",
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
-                            color = Color.White.copy(alpha = 0.72f)
+                            color = Color.White.copy(alpha = 0.78f)
                         )
                     }
                 }

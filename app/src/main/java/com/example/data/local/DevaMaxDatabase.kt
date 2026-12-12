@@ -28,7 +28,9 @@ abstract class DevaMaxDatabase : RoomDatabase() {
                     context.applicationContext,
                     DevaMaxDatabase::class.java,
                     "devamax_media.db"
-                ).build().also { INSTANCE = it }
+                ).fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

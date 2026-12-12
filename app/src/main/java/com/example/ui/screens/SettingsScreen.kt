@@ -1,13 +1,7 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,15 +30,11 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -58,7 +48,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,22 +58,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
+import com.example.R
 import com.example.data.prefs.UserPreferences
 import com.example.i18n.AppLanguage
 import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmoledBg
 import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.CoralRose
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LightBg
 import com.example.ui.theme.MonoTimeStyle
 import com.example.ui.theme.ObsidianBg
+import com.example.ui.theme.devaCrystalBanner
 import com.example.ui.theme.devaGlassCard
 import com.example.ui.theme.devaGlassOrb
 
@@ -103,46 +95,63 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     isScanning: Boolean = false,
     onScanFolder: () -> Unit = {},
-    onScanMovies: () -> Unit = {},
-    onScanMusic: () -> Unit = {},
     onRescanFolders: () -> Unit = {},
     onUnlinkFolder: (String) -> Unit = {},
     onPickVideo: () -> Unit = {},
-    onPickAudio: () -> Unit = {},
-    onOpenPermissionsHub: () -> Unit = {}
+    onPickAudio: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val strings = LocalAppStrings.current
     var showLanguageSheet by remember { mutableStateOf(false) }
-
-    var hasNotifPermission by remember {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            }
-        )
-    }
-    val notifLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasNotifPermission = granted
-    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 148.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Crystal Profile Header Banner
         item {
-            Text(
-                text = strings.settingsTitle,
-                style = MaterialTheme.typography.headlineMedium
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .devaCrystalBanner(shape = RoundedCornerShape(24.dp))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .border(
+                                1.5.dp,
+                                Brush.linearGradient(listOf(ElectricCyan, AmberGold)),
+                                CircleShape
+                            )
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.devamax_logo_fg),
+                            contentDescription = strings.appName,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.settingsTitle,
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Text(
+                            text = "${strings.appName} v4.0 • Crystal Glass Edition",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = ElectricCyan
+                        )
+                    }
+                }
+            }
         }
 
         // Language Picker Showcase Card
@@ -191,17 +200,17 @@ fun SettingsScreen(
             }
         }
 
-        // Phone Media Access & Permissions Hub Card
+        // Media Sources & Folders Card (Zero Permission UI)
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .devaGlassCard(
                         shape = RoundedCornerShape(22.dp),
-                        accentColor = AmberGold,
-                        secondaryAccent = ElectricCyan
+                        accentColor = ElectricCyan,
+                        secondaryAccent = AmberGold
                     )
-                    .testTag("settings_permissions_card")
+                    .testTag("settings_media_sources_card")
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -214,57 +223,18 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
-                                .devaGlassOrb(accentColor = AmberGold),
+                                .devaGlassOrb(accentColor = ElectricCyan),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.PermMedia, null, tint = AmberGold)
+                            Icon(Icons.Default.FolderOpen, null, tint = ElectricCyan)
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.permissionsHubTitle, style = MaterialTheme.typography.titleMedium)
+                            Text(strings.allMediaCount, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                text = strings.mediaAccessSubtitle,
+                                text = strings.scanFolder,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                    }
-
-                    Button(
-                        onClick = onOpenPermissionsHub,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_open_permissions_hub_btn")
-                    ) {
-                        Icon(Icons.Default.Security, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.permissionsHubTitle)
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = onScanMovies,
-                            enabled = !isScanning,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("settings_scan_movies_btn")
-                        ) {
-                            Icon(Icons.Default.VideoLibrary, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.allowMoviesFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Button(
-                            onClick = onScanMusic,
-                            enabled = !isScanning,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("settings_scan_music_btn")
-                        ) {
-                            Icon(Icons.Default.MusicNote, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.allowMusicFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -290,6 +260,27 @@ fun SettingsScreen(
                             Icon(Icons.Default.Refresh, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(strings.rescanFolders, maxLines = 1)
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = onPickVideo,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.VideoLibrary, null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.pickVideo, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        OutlinedButton(
+                            onClick = onPickAudio,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.MusicNote, null, tint = CoralRose, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.pickAudioOrFile, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -346,81 +337,6 @@ fun SettingsScreen(
                                 }
                             }
                         }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = onPickVideo,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.VideoLibrary, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.pickVideo, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        OutlinedButton(
-                            onClick = onPickAudio,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.MusicNote, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.pickAudioOrFile, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    Icons.Default.Notifications,
-                                    null,
-                                    tint = if (hasNotifPermission) ElectricCyan else AmberGold,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(strings.notificationPermission, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (hasNotifPermission) {
-                                Text(
-                                    text = "✓",
-                                    color = ElectricCyan,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            } else {
-                                TextButton(
-                                    onClick = { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                                    modifier = Modifier.testTag("grant_notif_permission_btn")
-                                ) {
-                                    Text(strings.grantPermission)
-                                }
-                            }
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val intent = Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", context.packageName, null)
-                            )
-                            runCatching { context.startActivity(intent) }
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("open_system_app_settings_btn")
-                    ) {
-                        Icon(Icons.Default.Security, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.openAppPermissions)
                     }
                 }
             }

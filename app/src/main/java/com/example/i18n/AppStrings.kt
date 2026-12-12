@@ -5,7 +5,8 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class AppStrings(
     val appName: String = "DevaMax",
-    val navLibrary: String = "Library",
+    val navVideos: String = "Videos",
+    val navSongs: String = "Songs",
     val navPlaylists: String = "Playlists",
     val navEqualizer: String = "Equalizer",
     val navSettings: String = "Settings",
@@ -134,7 +135,10 @@ data class AppStrings(
     val permissionsHubBadge: String = "Permissions",
     val permissionGrantedLabel: String = "Allowed",
     val notNow: String = "Not Now"
-)
+) {
+    val resolvedNavVideos: String get() = navVideos.ifBlank { tabVideos }
+    val resolvedNavSongs: String get() = navSongs.ifBlank { tabMusic }
+}
 
 fun englishStrings(): AppStrings = AppStrings()
 

@@ -1,14 +1,6 @@
 package com.example.ui.components
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -38,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
@@ -48,13 +39,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Podcasts
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Videocam
@@ -98,10 +85,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.data.local.MediaItemEntity
 import com.example.data.local.PlaylistWithMedia
@@ -669,25 +653,22 @@ private fun SheetOptionRow(
     testTag: String,
     onClick: () -> Unit
 ) {
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .devaGlassCard(shape = RoundedCornerShape(18.dp), accentColor = accent)
             .clickable(onClick = onClick)
-            .testTag(testTag),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(16.dp)
+            .testTag(testTag)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.16f)),
+                    .devaGlassOrb(accentColor = accent),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(imageVector = icon, contentDescription = title, tint = accent)
@@ -706,13 +687,14 @@ private fun SheetOptionRow(
 
 @Composable
 fun StreamUrlDialog(
+    defaultIsVideo: Boolean = true,
     onDismiss: () -> Unit,
     onConfirm: (url: String, title: String, isVideo: Boolean) -> Unit
 ) {
     val strings = LocalAppStrings.current
     var url by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
-    var isVideo by remember { mutableStateOf(true) }
+    var isVideo by remember(defaultIsVideo) { mutableStateOf(defaultIsVideo) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -905,426 +887,4 @@ private fun InfoRow(label: String, value: String) {
     }
 }
 
-@Composable
-fun MediaPermissionGuideDialog(
-    onDismiss: () -> Unit,
-    onAllowMovies: () -> Unit,
-    onAllowMusic: () -> Unit,
-    onAllowDcim: () -> Unit,
-    onAllowOtherFolder: () -> Unit,
-    onPickVideos: () -> Unit,
-    onPickAudio: () -> Unit
-) {
-    val strings = LocalAppStrings.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(AmberGold.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.FolderOpen,
-                        contentDescription = null,
-                        tint = AmberGold
-                    )
-                }
-                Text(
-                    text = strings.autoDiscoverTitle,
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = strings.autoDiscoverSubtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = onAllowMovies,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("guide_allow_movies_btn")
-                ) {
-                    Icon(Icons.Default.VideoFile, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.allowMoviesFolder)
-                }
-                OutlinedButton(
-                    onClick = onAllowMusic,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("guide_allow_music_btn")
-                ) {
-                    Icon(Icons.Default.MusicNote, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.allowMusicFolder)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onAllowDcim,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(strings.allowDcimFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    OutlinedButton(
-                        onClick = onAllowOtherFolder,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(strings.anyFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                OutlinedButton(
-                    onClick = onPickVideos,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("guide_pick_videos_btn")
-                ) {
-                    Icon(Icons.Default.Videocam, null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.pickAnyVideos, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedButton(
-                    onClick = onPickAudio,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("guide_pick_audio_btn")
-                ) {
-                    Icon(Icons.Default.AudioFile, null, tint = AmberGold, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.pickAnyAudio, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag("guide_dismiss_btn")
-            ) {
-                Text(strings.notNow)
-            }
-        }
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PermissionsHubSheet(
-    linkedFolderUris: Set<String>,
-    isScanning: Boolean,
-    onDismiss: () -> Unit,
-    onAllowMovies: () -> Unit,
-    onAllowMusic: () -> Unit,
-    onAllowDcim: () -> Unit,
-    onAllowPictures: () -> Unit,
-    onAllowOtherFolder: () -> Unit,
-    onPickVideos: () -> Unit,
-    onPickAudio: () -> Unit,
-    onRescanFolders: () -> Unit
-) {
-    val context = LocalContext.current
-    val strings = LocalAppStrings.current
-    var hasNotifPermission by remember {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            }
-        )
-    }
-    val notifLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasNotifPermission = granted
-    }
-
-    val decodedFolders = remember(linkedFolderUris) {
-        linkedFolderUris.map { Uri.decode(it).lowercase() }
-    }
-    val hasMovies = decodedFolders.any { it.contains(":movies") || it.endsWith("/movies") }
-    val hasMusic = decodedFolders.any { it.contains(":music") || it.endsWith("/music") }
-    val hasDcim = decodedFolders.any { it.contains(":dcim") || it.endsWith("/dcim") }
-    val hasPictures = decodedFolders.any { it.contains(":pictures") || it.endsWith("/pictures") }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .devaGlassOrb(accentColor = AmberGold),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Security, null, tint = AmberGold)
-                    }
-                    Column {
-                        Text(
-                            text = strings.permissionsHubTitle,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            text = "${linkedFolderUris.size} ${strings.linkedFoldersCount}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ElectricCyan
-                        )
-                    }
-                }
-                IconButton(
-                    onClick = onRescanFolders,
-                    enabled = !isScanning,
-                    modifier = Modifier.testTag("hub_rescan_btn")
-                ) {
-                    Icon(Icons.Default.Refresh, contentDescription = strings.rescanFolders, tint = ElectricCyan)
-                }
-            }
-
-            Text(
-                text = strings.autoDiscoverSubtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            PermissionActionRow(
-                icon = Icons.Default.VideoFile,
-                title = strings.allowMoviesFolder,
-                subtitle = "Movies / Films • Auto-Sync",
-                accent = ElectricCyan,
-                isGranted = hasMovies,
-                grantedLabel = strings.permissionGrantedLabel,
-                allowLabel = strings.grantPermission,
-                testTag = "hub_allow_movies",
-                onClick = onAllowMovies
-            )
-
-            PermissionActionRow(
-                icon = Icons.Default.MusicNote,
-                title = strings.allowMusicFolder,
-                subtitle = "Music / MP3 / FLAC • Auto-Sync",
-                accent = CoralRose,
-                isGranted = hasMusic,
-                grantedLabel = strings.permissionGrantedLabel,
-                allowLabel = strings.grantPermission,
-                testTag = "hub_allow_music",
-                onClick = onAllowMusic
-            )
-
-            PermissionActionRow(
-                icon = Icons.Default.Videocam,
-                title = strings.allowDcimFolder,
-                subtitle = "Camera Videos & Recordings",
-                accent = AmberGold,
-                isGranted = hasDcim,
-                grantedLabel = strings.permissionGrantedLabel,
-                allowLabel = strings.grantPermission,
-                testTag = "hub_allow_dcim",
-                onClick = onAllowDcim
-            )
-
-            PermissionActionRow(
-                icon = Icons.Default.PhotoLibrary,
-                title = strings.allowPicturesFolder,
-                subtitle = "Pictures / Status / Reels",
-                accent = ElectricCyan,
-                isGranted = hasPictures,
-                grantedLabel = strings.permissionGrantedLabel,
-                allowLabel = strings.grantPermission,
-                testTag = "hub_allow_pictures",
-                onClick = onAllowPictures
-            )
-
-            PermissionActionRow(
-                icon = Icons.Default.FolderOpen,
-                title = strings.anyFolder,
-                subtitle = "SD Card / Telegram / Custom Subfolder",
-                accent = AmberGold,
-                isGranted = linkedFolderUris.size > (listOf(hasMovies, hasMusic, hasDcim, hasPictures).count { it }),
-                grantedLabel = strings.permissionGrantedLabel,
-                allowLabel = strings.scanFolder,
-                testTag = "hub_allow_other",
-                onClick = onAllowOtherFolder
-            )
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                PermissionActionRow(
-                    icon = Icons.Default.Notifications,
-                    title = strings.notificationPermission,
-                    subtitle = "Lock screen & notification controls",
-                    accent = ElectricCyan,
-                    isGranted = hasNotifPermission,
-                    grantedLabel = strings.permissionGrantedLabel,
-                    allowLabel = strings.grantPermission,
-                    testTag = "hub_allow_notif",
-                    onClick = {
-                        if (!hasNotifPermission) {
-                            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            val intent = Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", context.packageName, null)
-                            )
-                            runCatching { context.startActivity(intent) }
-                        }
-                    }
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {
-                        onDismiss()
-                        onPickVideos()
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("hub_pick_videos")
-                ) {
-                    Text(strings.pickAnyVideos, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedButton(
-                    onClick = {
-                        onDismiss()
-                        onPickAudio()
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("hub_pick_audio")
-                ) {
-                    Text(strings.pickAnyAudio, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-        }
-    }
-}
-
-@Composable
-private fun PermissionActionRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    isGranted: Boolean,
-    grantedLabel: String,
-    allowLabel: String,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .devaGlassCard(
-                shape = RoundedCornerShape(16.dp),
-                accentColor = if (isGranted) ElectricCyan else accent,
-                highlighted = isGranted
-            )
-            .clickable(onClick = onClick)
-            .testTag(testTag)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .devaGlassOrb(accentColor = accent),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(imageVector = icon, contentDescription = title, tint = accent, modifier = Modifier.size(20.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (isGranted) {
-                Surface(
-                    color = ElectricCyan.copy(alpha = 0.18f),
-                    shape = CircleShape
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Default.CheckCircle, null, tint = ElectricCyan, modifier = Modifier.size(14.dp))
-                        Text(
-                            text = grantedLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ElectricCyan
-                        )
-                    }
-                }
-            } else {
-                Surface(
-                    color = accent.copy(alpha = 0.2f),
-                    shape = CircleShape
-                ) {
-                    Text(
-                        text = allowLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = accent,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
-    }
-}
 

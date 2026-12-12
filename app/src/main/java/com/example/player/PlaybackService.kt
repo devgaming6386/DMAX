@@ -261,9 +261,7 @@ class PlaybackService : Service() {
                 isForegroundStarted = true
             }
         } else if (isForegroundStarted) {
-            val nm = getSystemService(NotificationManager::class.java)
-            runCatching { nm?.notify(NOTIFICATION_ID, notification) }
-            stopForeground(STOP_FOREGROUND_DETACH)
+            stopForeground(STOP_FOREGROUND_REMOVE)
             isForegroundStarted = false
         }
     }

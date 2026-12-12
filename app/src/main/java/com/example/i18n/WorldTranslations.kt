@@ -1,7 +1,8 @@
 package com.example.i18n
 
 fun spanishStrings() = AppStrings(
-    navLibrary = "Biblioteca",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Listas",
     navEqualizer = "Ecualizador",
     navSettings = "Ajustes",
@@ -56,7 +57,8 @@ fun spanishStrings() = AppStrings(
 )
 
 fun frenchStrings() = AppStrings(
-    navLibrary = "Bibliothèque",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Playlists",
     navEqualizer = "Égaliseur",
     navSettings = "Paramètres",
@@ -104,7 +106,8 @@ fun frenchStrings() = AppStrings(
 )
 
 fun germanStrings() = AppStrings(
-    navLibrary = "Mediathek",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Playlists",
     navEqualizer = "Equalizer",
     navSettings = "Einstellungen",
@@ -151,7 +154,8 @@ fun germanStrings() = AppStrings(
 )
 
 fun portugueseStrings() = AppStrings(
-    navLibrary = "Biblioteca",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Playlists",
     navEqualizer = "Equalizador",
     navSettings = "Ajustes",
@@ -192,7 +196,8 @@ fun portugueseStrings() = AppStrings(
 )
 
 fun arabicStrings() = AppStrings(
-    navLibrary = "المكتبة",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "القوائم",
     navEqualizer = "المعادل",
     navSettings = "الإعدادات",
@@ -239,7 +244,8 @@ fun arabicStrings() = AppStrings(
 )
 
 fun japaneseStrings() = AppStrings(
-    navLibrary = "ライブラリ",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "プレイリスト",
     navEqualizer = "イコライザー",
     navSettings = "設定",
@@ -286,7 +292,8 @@ fun japaneseStrings() = AppStrings(
 )
 
 fun koreanStrings() = AppStrings(
-    navLibrary = "보관함",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "재생목록",
     navEqualizer = "이퀄라이저",
     navSettings = "설정",
@@ -333,7 +340,8 @@ fun koreanStrings() = AppStrings(
 )
 
 fun chineseStrings() = AppStrings(
-    navLibrary = "媒体库",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "播放列表",
     navEqualizer = "均衡器",
     navSettings = "设置",
@@ -380,7 +388,8 @@ fun chineseStrings() = AppStrings(
 )
 
 fun russianStrings() = AppStrings(
-    navLibrary = "Медиатека",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Плейлисты",
     navEqualizer = "Эквалайзер",
     navSettings = "Настройки",
@@ -424,7 +433,8 @@ fun russianStrings() = AppStrings(
 )
 
 fun italianStrings() = AppStrings(
-    navLibrary = "Libreria",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Playlist",
     navEqualizer = "Equalizzatore",
     navSettings = "Impostazioni",
@@ -462,7 +472,8 @@ fun italianStrings() = AppStrings(
 )
 
 fun turkishStrings() = AppStrings(
-    navLibrary = "Kitaplık",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Listeler",
     navEqualizer = "Ekolayzer",
     navSettings = "Ayarlar",
@@ -500,7 +511,8 @@ fun turkishStrings() = AppStrings(
 )
 
 fun indonesianStrings() = AppStrings(
-    navLibrary = "Pustaka",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "Playlist",
     navEqualizer = "Equalizer",
     navSettings = "Pengaturan",
@@ -538,7 +550,8 @@ fun indonesianStrings() = AppStrings(
 )
 
 fun thaiStrings() = AppStrings(
-    navLibrary = "คลังสื่อ",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "เพลย์ลิสต์",
     navEqualizer = "อีควอไลเซอร์",
     navSettings = "การตั้งค่า",

@@ -1,7 +1,8 @@
 package com.example.i18n
 
 fun hindiStrings() = AppStrings(
-    navLibrary = "लाइब्रेरी",
+    navVideos = "वीडियो",
+    navSongs = "गाने",
     navPlaylists = "प्लेलिस्ट",
     navEqualizer = "इक्वलाइज़र",
     navSettings = "सेटिंग्स",
@@ -133,7 +134,8 @@ fun hindiStrings() = AppStrings(
 )
 
 fun bengaliStrings() = AppStrings(
-    navLibrary = "লাইব্রেরি",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "প্লেলিস্ট",
     navEqualizer = "ইকুয়ালাইজার",
     navSettings = "সেটিংস",
@@ -185,7 +187,8 @@ fun bengaliStrings() = AppStrings(
 )
 
 fun marathiStrings() = AppStrings(
-    navLibrary = "लायब्ररी",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "प्लेलिस्ट",
     navEqualizer = "इक्वलायझर",
     navSettings = "सेटिंग्ज",
@@ -230,7 +233,8 @@ fun marathiStrings() = AppStrings(
 )
 
 fun tamilStrings() = AppStrings(
-    navLibrary = "நூலகம்",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "பிளேலிஸ்ட்கள்",
     navEqualizer = "ஈக்வலைசர்",
     navSettings = "அமைப்புகள்",
@@ -275,7 +279,8 @@ fun tamilStrings() = AppStrings(
 )
 
 fun teluguStrings() = AppStrings(
-    navLibrary = "లైబ్రరీ",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "ప్లేలిస్ట్‌లు",
     navEqualizer = "ఈక్వలైజర్",
     navSettings = "సెట్టింగ్‌లు",
@@ -320,7 +325,8 @@ fun teluguStrings() = AppStrings(
 )
 
 fun gujaratiStrings() = AppStrings(
-    navLibrary = "લાઇબ્રેરી",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "પ્લેલિસ્ટ",
     navEqualizer = "ઇક્વલાઇઝર",
     navSettings = "સેટિંગ્સ",
@@ -365,7 +371,8 @@ fun gujaratiStrings() = AppStrings(
 )
 
 fun kannadaStrings() = AppStrings(
-    navLibrary = "ಲೈಬ್ರರಿ",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು",
     navEqualizer = "ಈಕ್ವಲೈಜರ್",
     navSettings = "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
@@ -410,7 +417,8 @@ fun kannadaStrings() = AppStrings(
 )
 
 fun malayalamStrings() = AppStrings(
-    navLibrary = "ലൈബ്രറി",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "പ്ലേലിസ്റ്റുകൾ",
     navEqualizer = "ഇക്വലൈസർ",
     navSettings = "സെറ്റിംഗ്സ്",
@@ -448,7 +456,8 @@ fun malayalamStrings() = AppStrings(
 )
 
 fun punjabiStrings() = AppStrings(
-    navLibrary = "ਲਾਇਬ੍ਰੇਰੀ",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "ਪਲੇਲਿਸਟਾਂ",
     navEqualizer = "ਇਕੁਅਲਾਈਜ਼ਰ",
     navSettings = "ਸੈਟਿੰਗਾਂ",
@@ -486,7 +495,8 @@ fun punjabiStrings() = AppStrings(
 )
 
 fun urduStrings() = AppStrings(
-    navLibrary = "لائبریری",
+    navVideos = "",
+    navSongs = "",
     navPlaylists = "پلے لسٹس",
     navEqualizer = "ایکوالائزر",
     navSettings = "ترتیبات",

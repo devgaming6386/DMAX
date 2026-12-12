@@ -54,6 +54,7 @@ import com.example.data.local.MediaItemEntity
 import com.example.data.local.PlaylistWithMedia
 import com.example.i18n.LocalAppStrings
 import com.example.ui.components.MediaThumbnailBox
+import com.example.ui.theme.devaCrystalBanner
 import com.example.ui.theme.devaGlassCard
 import com.example.ui.theme.devaGlassOrb
 import com.example.util.formatDurationMs
@@ -104,24 +105,39 @@ fun PlaylistsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .devaCrystalBanner(shape = RoundedCornerShape(24.dp))
                     ) {
-                        Text(
-                            text = strings.playlistsTitle,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Button(
-                            onClick = { showCreateDialog = true },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.testTag("create_playlist_btn")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.createPlaylist)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = strings.playlistsTitle,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "${playlists.size} ${strings.playlistsTitle} • Crystal Glass",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            Button(
+                                onClick = { showCreateDialog = true },
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.testTag("create_playlist_btn")
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(strings.createPlaylist)
+                            }
                         }
                     }
                 }

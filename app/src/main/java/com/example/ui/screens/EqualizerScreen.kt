@@ -53,6 +53,7 @@ import com.example.data.model.EqBandUi
 import com.example.data.model.EqPresetUi
 import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.MonoTimeStyle
+import com.example.ui.theme.devaCrystalBanner
 import com.example.ui.theme.devaGlassCard
 import com.example.ui.theme.devaGlassChip
 import com.example.ui.theme.devaGlassOrb
@@ -97,7 +98,7 @@ fun EqualizerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .devaGlassCard(shape = RoundedCornerShape(22.dp), highlighted = eqEnabled)
+                    .devaCrystalBanner(shape = RoundedCornerShape(24.dp))
             ) {
                 Row(
                     modifier = Modifier

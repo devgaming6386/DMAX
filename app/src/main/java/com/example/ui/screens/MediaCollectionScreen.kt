@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,13 +25,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
@@ -58,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -75,30 +75,34 @@ import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CoralRose
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.MonoTimeStyle
+import com.example.ui.theme.devaCrystalBanner
 import com.example.ui.theme.devaGlassCard
 import com.example.ui.theme.devaGlassChip
 import com.example.ui.theme.devaGlassOrb
 import com.example.util.formatDurationMs
-import com.example.viewmodel.LibraryTabFilter
+import com.example.viewmodel.SectionSubFilter
+
+enum class MediaSectionMode {
+    VIDEOS,
+    SONGS
+}
 
 @Composable
-fun LibraryScreen(
-    mediaItems: List<MediaItemEntity>,
-    continueItems: List<MediaItemEntity>,
+fun VideosScreen(
+    videoItems: List<MediaItemEntity>,
+    continueVideos: List<MediaItemEntity>,
     currentMediaId: Long?,
     searchQuery: String,
-    selectedFilter: LibraryTabFilter,
+    selectedFilter: SectionSubFilter,
     sortOption: SortOption,
     onSearchQueryChange: (String) -> Unit,
-    onFilterChange: (LibraryTabFilter) -> Unit,
+    onFilterChange: (SectionSubFilter) -> Unit,
     onSortChange: (SortOption) -> Unit,
     onPlayMedia: (MediaItemEntity) -> Unit,
     onPlayAll: () -> Unit,
     onShuffleAll: () -> Unit,
     onPickVideo: () -> Unit,
-    onPickAudio: () -> Unit,
-    onOpenStreamDialog: () -> Unit,
-    onOpenAddSheet: () -> Unit,
+    onOpenVideoStream: () -> Unit,
     onToggleFavorite: (MediaItemEntity) -> Unit,
     onPlayNext: (MediaItemEntity) -> Unit,
     onAddToQueue: (MediaItemEntity) -> Unit,
@@ -109,26 +113,158 @@ fun LibraryScreen(
     linkedFoldersCount: Int = 0,
     isScanning: Boolean = false,
     onScanFolder: () -> Unit = {},
-    onScanMovies: () -> Unit = {},
-    onScanMusic: () -> Unit = {},
-    onScanDcim: () -> Unit = {},
-    onRescanFolders: () -> Unit = {},
-    onOpenPermissionsHub: () -> Unit = {}
+    onRescanFolders: () -> Unit = {}
+) {
+    MediaCollectionScreen(
+        mode = MediaSectionMode.VIDEOS,
+        mediaItems = videoItems,
+        continueItems = continueVideos,
+        currentMediaId = currentMediaId,
+        searchQuery = searchQuery,
+        selectedFilter = selectedFilter,
+        sortOption = sortOption,
+        onSearchQueryChange = onSearchQueryChange,
+        onFilterChange = onFilterChange,
+        onSortChange = onSortChange,
+        onPlayMedia = onPlayMedia,
+        onPlayAll = onPlayAll,
+        onShuffleAll = onShuffleAll,
+        onPickPrimaryMedia = onPickVideo,
+        onOpenStreamDialog = onOpenVideoStream,
+        onToggleFavorite = onToggleFavorite,
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
+        onAddToPlaylist = onAddToPlaylist,
+        onShowInfo = onShowInfo,
+        onDeleteMedia = onDeleteMedia,
+        modifier = modifier,
+        linkedFoldersCount = linkedFoldersCount,
+        isScanning = isScanning,
+        onScanFolder = onScanFolder,
+        onRescanFolders = onRescanFolders
+    )
+}
+
+@Composable
+fun SongsScreen(
+    songItems: List<MediaItemEntity>,
+    continueSongs: List<MediaItemEntity>,
+    currentMediaId: Long?,
+    searchQuery: String,
+    selectedFilter: SectionSubFilter,
+    sortOption: SortOption,
+    onSearchQueryChange: (String) -> Unit,
+    onFilterChange: (SectionSubFilter) -> Unit,
+    onSortChange: (SortOption) -> Unit,
+    onPlayMedia: (MediaItemEntity) -> Unit,
+    onPlayAll: () -> Unit,
+    onShuffleAll: () -> Unit,
+    onPickSong: () -> Unit,
+    onOpenAudioStream: () -> Unit,
+    onToggleFavorite: (MediaItemEntity) -> Unit,
+    onPlayNext: (MediaItemEntity) -> Unit,
+    onAddToQueue: (MediaItemEntity) -> Unit,
+    onAddToPlaylist: (MediaItemEntity) -> Unit,
+    onShowInfo: (MediaItemEntity) -> Unit,
+    onDeleteMedia: (MediaItemEntity) -> Unit,
+    modifier: Modifier = Modifier,
+    linkedFoldersCount: Int = 0,
+    isScanning: Boolean = false,
+    onScanFolder: () -> Unit = {},
+    onRescanFolders: () -> Unit = {}
+) {
+    MediaCollectionScreen(
+        mode = MediaSectionMode.SONGS,
+        mediaItems = songItems,
+        continueItems = continueSongs,
+        currentMediaId = currentMediaId,
+        searchQuery = searchQuery,
+        selectedFilter = selectedFilter,
+        sortOption = sortOption,
+        onSearchQueryChange = onSearchQueryChange,
+        onFilterChange = onFilterChange,
+        onSortChange = onSortChange,
+        onPlayMedia = onPlayMedia,
+        onPlayAll = onPlayAll,
+        onShuffleAll = onShuffleAll,
+        onPickPrimaryMedia = onPickSong,
+        onOpenStreamDialog = onOpenAudioStream,
+        onToggleFavorite = onToggleFavorite,
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
+        onAddToPlaylist = onAddToPlaylist,
+        onShowInfo = onShowInfo,
+        onDeleteMedia = onDeleteMedia,
+        modifier = modifier,
+        linkedFoldersCount = linkedFoldersCount,
+        isScanning = isScanning,
+        onScanFolder = onScanFolder,
+        onRescanFolders = onRescanFolders
+    )
+}
+
+@Composable
+private fun MediaCollectionScreen(
+    mode: MediaSectionMode,
+    mediaItems: List<MediaItemEntity>,
+    continueItems: List<MediaItemEntity>,
+    currentMediaId: Long?,
+    searchQuery: String,
+    selectedFilter: SectionSubFilter,
+    sortOption: SortOption,
+    onSearchQueryChange: (String) -> Unit,
+    onFilterChange: (SectionSubFilter) -> Unit,
+    onSortChange: (SortOption) -> Unit,
+    onPlayMedia: (MediaItemEntity) -> Unit,
+    onPlayAll: () -> Unit,
+    onShuffleAll: () -> Unit,
+    onPickPrimaryMedia: () -> Unit,
+    onOpenStreamDialog: () -> Unit,
+    onToggleFavorite: (MediaItemEntity) -> Unit,
+    onPlayNext: (MediaItemEntity) -> Unit,
+    onAddToQueue: (MediaItemEntity) -> Unit,
+    onAddToPlaylist: (MediaItemEntity) -> Unit,
+    onShowInfo: (MediaItemEntity) -> Unit,
+    onDeleteMedia: (MediaItemEntity) -> Unit,
+    modifier: Modifier = Modifier,
+    linkedFoldersCount: Int = 0,
+    isScanning: Boolean = false,
+    onScanFolder: () -> Unit = {},
+    onRescanFolders: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     var sortMenuOpen by remember { mutableStateOf(false) }
 
+    val isVideos = mode == MediaSectionMode.VIDEOS
+    val prefix = if (isVideos) "videos" else "songs"
+    val primaryAccent = if (isVideos) AmberGold else ElectricCyan
+    val secondaryAccent = if (isVideos) ElectricCyan else CoralRose
+    val sectionTitle = if (isVideos) strings.resolvedNavVideos else strings.resolvedNavSongs
+    val sectionSubtitle = if (isVideos) {
+        "Crystal 4K Cinema • ${mediaItems.size} ${strings.tracksCount}"
+    } else {
+        "Crystal Hi-Fi Soundstage • ${mediaItems.size} ${strings.tracksCount}"
+    }
+    val primaryIcon = if (isVideos) Icons.Default.VideoLibrary else Icons.Default.MusicNote
+    val primaryPickLabel = if (isVideos) strings.pickVideo else strings.pickAudioOrFile
+    val streamLabel = if (isVideos) strings.streamTypeVideo else strings.streamTypeAudio
+    val bannerDrawable = if (isVideos) R.drawable.img_hero_cinema else R.drawable.img_audio_disc_art
+    val favCount = remember(mediaItems) { mediaItems.count { it.isFavorite } }
+    val streamCount = remember(mediaItems) { mediaItems.count { it.mediaType.isStream } }
+
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("${prefix}_screen_root"),
         contentPadding = PaddingValues(bottom = 148.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Brand Header + Cinema Showcase Card
+        // Section Header & Crystal Glass Hero Banner
         item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -138,199 +274,207 @@ fun LibraryScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.devamax_logo_fg),
-                            contentDescription = strings.appName,
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(11.dp))
+                                .size(46.dp)
+                                .clip(CircleShape)
                                 .border(
-                                    1.dp,
-                                    Brush.linearGradient(listOf(AmberGold, ElectricCyan)),
-                                    RoundedCornerShape(11.dp)
+                                    1.4.dp,
+                                    Brush.linearGradient(listOf(primaryAccent, secondaryAccent)),
+                                    CircleShape
                                 )
-                        )
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.devamax_logo_fg),
+                                contentDescription = strings.appName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         Column {
                             Text(
-                                text = strings.appName,
+                                text = sectionTitle,
                                 style = MaterialTheme.typography.headlineMedium.merge(
                                     TextStyle(
+                                        fontWeight = FontWeight.ExtraBold,
                                         brush = Brush.horizontalGradient(
                                             listOf(
                                                 MaterialTheme.colorScheme.onBackground,
-                                                MaterialTheme.colorScheme.primary
+                                                primaryAccent,
+                                                secondaryAccent
                                             )
                                         )
                                     )
                                 )
                             )
                             Text(
-                                text = "${mediaItems.size} ${strings.tracksCount} • HD & Hi-Fi",
+                                text = sectionSubtitle,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.secondary
+                                color = secondaryAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
                     Box(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.secondary
-                                    )
-                                )
+                            .devaGlassCard(
+                                shape = CircleShape,
+                                accentColor = primaryAccent,
+                                secondaryAccent = secondaryAccent,
+                                highlighted = true
                             )
-                            .clickable(onClick = onOpenAddSheet)
-                            .testTag("hero_add_media_btn")
+                            .clickable(onClick = onPickPrimaryMedia)
+                            .testTag("${prefix}_add_btn")
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(
                                 Icons.Default.Add,
-                                contentDescription = strings.addMedia,
-                                tint = Color(0xFF0A0D16),
+                                contentDescription = primaryPickLabel,
+                                tint = primaryAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = strings.addMedia,
+                                text = strings.add,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Color(0xFF0A0D16)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
                 }
 
-                // Cinema Showcase Hero Banner
+                // Dedicated Crystal Glass Stage Card
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(152.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .border(
-                            1.dp,
-                            Brush.linearGradient(
-                                listOf(
-                                    AmberGold.copy(alpha = 0.45f),
-                                    ElectricCyan.copy(alpha = 0.35f)
-                                )
-                            ),
-                            RoundedCornerShape(24.dp)
+                        .devaCrystalBanner(
+                            shape = RoundedCornerShape(26.dp),
+                            accentColor = primaryAccent,
+                            secondaryAccent = secondaryAccent
                         )
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_hero_cinema),
-                        contentDescription = strings.appName,
+                        painter = painterResource(id = bannerDrawable),
+                        contentDescription = sectionTitle,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.Black.copy(alpha = 0.18f),
-                                        Color(0xFF090C16).copy(alpha = 0.90f)
-                                    )
-                                )
-                            )
+                        alpha = if (isVideos) 0.24f else 0.18f,
+                        modifier = Modifier.matchParentSize()
                     )
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
                             .padding(14.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
-                                color = Color.Black.copy(alpha = 0.45f),
-                                shape = CircleShape,
-                                modifier = Modifier.border(
-                                    0.7.dp,
-                                    Color.White.copy(alpha = 0.2f),
-                                    CircleShape
-                                )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "4K • DOLBY EQ • SRT/VTT",
-                                    style = MonoTimeStyle,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                StatGlassBadge(
+                                    icon = primaryIcon,
+                                    text = "${mediaItems.size}",
+                                    accent = primaryAccent
+                                )
+                                StatGlassBadge(
+                                    icon = Icons.Default.Favorite,
+                                    text = "$favCount",
+                                    accent = CoralRose
+                                )
+                                StatGlassBadge(
+                                    icon = Icons.Default.Link,
+                                    text = "$streamCount",
+                                    accent = secondaryAccent
                                 )
                             }
-                            Surface(
-                                color = Color.Black.copy(alpha = 0.52f),
-                                shape = CircleShape,
-                                modifier = Modifier
-                                    .border(0.7.dp, ElectricCyan.copy(alpha = 0.45f), CircleShape)
-                                    .clip(CircleShape)
-                                    .clickable(onClick = onOpenStreamDialog)
-                                    .testTag("quick_stream_url")
-                            ) {
+
+                            if (linkedFoldersCount > 0) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier
+                                        .devaGlassChip(selected = false, accentColor = secondaryAccent)
+                                        .clickable(enabled = !isScanning, onClick = onRescanFolders)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .testTag("${prefix}_rescan_btn"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Link,
-                                        contentDescription = strings.addStreamUrl,
-                                        tint = ElectricCyan,
-                                        modifier = Modifier.size(13.dp)
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = strings.rescanFolders,
+                                        tint = secondaryAccent,
+                                        modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = strings.addStreamUrl,
+                                        text = strings.rescanFolders,
                                         style = MaterialTheme.typography.labelSmall,
+                                        color = secondaryAccent
+                                    )
+                                }
+                            } else {
+                                Surface(
+                                    color = Color.Black.copy(alpha = 0.38f),
+                                    shape = CircleShape,
+                                    modifier = Modifier.border(
+                                        0.7.dp,
+                                        Color.White.copy(alpha = 0.22f),
+                                        CircleShape
+                                    )
+                                ) {
+                                    Text(
+                                        text = if (isVideos) "4K • HDR" else "HI-FI • 24-BIT",
+                                        style = MonoTimeStyle,
                                         color = Color.White,
-                                        maxLines = 1
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
                             }
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            QuickHeroPill(
-                                icon = Icons.Default.FolderOpen,
-                                label = strings.scanFolder,
-                                accent = AmberGold,
-                                onClick = onScanFolder,
+                        // Section-only Quick Action Tiles
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                GlassActionTile(
+                                    icon = primaryIcon,
+                                    label = primaryPickLabel,
+                                    accent = primaryAccent,
+                                    onClick = onPickPrimaryMedia,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag(if (isVideos) "quick_pick_video" else "quick_pick_audio")
+                                )
+                                GlassActionTile(
+                                    icon = Icons.Default.FolderOpen,
+                                    label = strings.scanFolder,
+                                    accent = secondaryAccent,
+                                    onClick = onScanFolder,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("${prefix}_scan_folder")
+                                )
+                            }
+                            GlassActionTile(
+                                icon = Icons.Default.Link,
+                                label = streamLabel,
+                                accent = if (isVideos) ElectricCyan else AmberGold,
+                                onClick = onOpenStreamDialog,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("quick_scan_folder")
-                            )
-                            QuickHeroPill(
-                                icon = Icons.Default.VideoLibrary,
-                                label = strings.pickVideo,
-                                accent = ElectricCyan,
-                                onClick = onPickVideo,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("quick_pick_video")
-                            )
-                            QuickHeroPill(
-                                icon = Icons.Default.MusicNote,
-                                label = strings.pickAudioOrFile,
-                                accent = CoralRose,
-                                onClick = onPickAudio,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("quick_pick_audio")
+                                    .fillMaxWidth()
+                                    .testTag("${prefix}_stream_url")
                             )
                         }
                     }
@@ -341,122 +485,13 @@ fun LibraryScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(CircleShape),
-                        color = AmberGold
+                        color = primaryAccent
                     )
-                }
-
-                // Sleek Frosted Glass Phone Media & Permissions Card
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .devaGlassCard(
-                            shape = RoundedCornerShape(20.dp),
-                            accentColor = AmberGold,
-                            secondaryAccent = ElectricCyan,
-                            highlighted = linkedFoldersCount == 0
-                        )
-                        .clickable(onClick = onOpenPermissionsHub)
-                        .testTag("library_grant_folder_card")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .devaGlassOrb(accentColor = AmberGold),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Security,
-                                    contentDescription = strings.permissionsHubTitle,
-                                    tint = AmberGold,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (linkedFoldersCount == 0) strings.permissionsHubTitle else "${strings.linkedFoldersCount}: $linkedFoldersCount",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = strings.mediaAccessSubtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (linkedFoldersCount > 0) {
-                                IconButton(
-                                    onClick = onRescanFolders,
-                                    modifier = Modifier.testTag("library_rescan_btn")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = strings.rescanFolders,
-                                        tint = ElectricCyan
-                                    )
-                                }
-                            }
-                            Surface(
-                                color = AmberGold.copy(alpha = 0.2f),
-                                shape = CircleShape,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable(onClick = onOpenPermissionsHub)
-                                    .testTag("library_open_permissions_hub_btn")
-                            ) {
-                                Text(
-                                    text = strings.permissionsHubBadge,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = AmberGold,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedButton(
-                                onClick = onScanMovies,
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("library_allow_movies_btn")
-                            ) {
-                                Icon(Icons.Default.VideoLibrary, null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(strings.allowMoviesFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            OutlinedButton(
-                                onClick = onScanMusic,
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("library_allow_music_btn")
-                            ) {
-                                Icon(Icons.Default.MusicNote, null, tint = CoralRose, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(strings.allowMusicFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
                 }
             }
         }
 
-        // Search & Sort Bar
+        // Frosted Search & Sort Row
         item {
             Row(
                 modifier = Modifier
@@ -469,13 +504,17 @@ fun LibraryScreen(
                     value = searchQuery,
                     onValueChange = onSearchQueryChange,
                     placeholder = {
-                        Text(strings.searchHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = if (isVideos) strings.tabVideos else strings.resolvedNavSongs,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     },
                     leadingIcon = {
                         Icon(
                             Icons.Default.Search,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = primaryAccent
                         )
                     },
                     trailingIcon = {
@@ -486,31 +525,31 @@ fun LibraryScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.68f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f),
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                        focusedBorderColor = primaryAccent
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .testTag("library_search_input")
+                        .testTag("${prefix}_search_input")
                 )
 
                 Box {
                     Box(
                         modifier = Modifier
                             .size(54.dp)
-                            .devaGlassCard(shape = RoundedCornerShape(16.dp))
+                            .devaGlassCard(shape = RoundedCornerShape(18.dp), accentColor = primaryAccent)
                             .clickable { sortMenuOpen = true }
-                            .testTag("library_sort_btn"),
+                            .testTag("${prefix}_sort_btn"),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Sort,
                             contentDescription = strings.sortBy,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = primaryAccent
                         )
                     }
                     DropdownMenu(
@@ -529,7 +568,7 @@ fun LibraryScreen(
                                     Text(
                                         label,
                                         fontWeight = if (opt == sortOption) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (opt == sortOption) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        color = if (opt == sortOption) primaryAccent else MaterialTheme.colorScheme.onSurface
                                     )
                                 },
                                 onClick = {
@@ -543,39 +582,37 @@ fun LibraryScreen(
             }
         }
 
-        // Stylized Filter Pills
+        // Section-scoped Sub-Filter Pills (All, Favorites, Streams — strictly inside this tab)
         item {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val tabs = listOf(
-                    LibraryTabFilter.ALL to strings.tabAll,
-                    LibraryTabFilter.VIDEOS to strings.tabVideos,
-                    LibraryTabFilter.MUSIC to strings.tabMusic,
-                    LibraryTabFilter.FAVORITES to strings.tabFavorites,
-                    LibraryTabFilter.STREAMS to strings.tabStreams
+                    SectionSubFilter.ALL to if (isVideos) strings.resolvedNavVideos else strings.resolvedNavSongs,
+                    SectionSubFilter.FAVORITES to strings.tabFavorites,
+                    SectionSubFilter.STREAMS to strings.tabStreams
                 )
                 items(tabs) { (filter, label) ->
                     val selected = selectedFilter == filter
                     Box(
                         modifier = Modifier
-                            .devaGlassChip(selected = selected)
+                            .devaGlassChip(selected = selected, accentColor = primaryAccent)
                             .clickable { onFilterChange(filter) }
                             .padding(horizontal = 16.dp, vertical = 9.dp)
-                            .testTag("filter_chip_${filter.name.lowercase()}")
+                            .testTag("${prefix}_filter_${filter.name.lowercase()}")
                     ) {
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (selected) primaryAccent else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
         }
 
-        // Continue Watching & Listening
+        // Continue Watching (Videos only) or Continue Listening (Songs only)
         if (continueItems.isNotEmpty() && searchQuery.isBlank()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -589,9 +626,10 @@ fun LibraryScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(continueItems, key = { "cont_${it.id}" }) { item ->
-                            ContinuePlayingCard(
+                        items(continueItems, key = { "cont_${prefix}_${it.id}" }) { item ->
+                            ContinueSectionCard(
                                 media = item,
+                                accent = primaryAccent,
                                 onClick = { onPlayMedia(item) }
                             )
                         }
@@ -600,7 +638,7 @@ fun LibraryScreen(
             }
         }
 
-        // Play All & Shuffle Action Bar
+        // Play All & Shuffle Action Bar (plays only this section's items)
         if (mediaItems.isNotEmpty()) {
             item {
                 Row(
@@ -613,8 +651,9 @@ fun LibraryScreen(
                         onClick = onPlayAll,
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("play_all_btn"),
-                        shape = RoundedCornerShape(16.dp)
+                            .testTag("${prefix}_play_all_btn"),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = primaryAccent)
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -624,8 +663,8 @@ fun LibraryScreen(
                         onClick = onShuffleAll,
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("shuffle_all_btn"),
-                        shape = RoundedCornerShape(16.dp)
+                            .testTag("${prefix}_shuffle_all_btn"),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Icon(Icons.Default.Shuffle, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -635,32 +674,40 @@ fun LibraryScreen(
             }
         }
 
-        // Media Items or Empty State
+        // Section Media Cards or Section-specific Empty State
         if (mediaItems.isEmpty()) {
             item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .devaGlassCard(
+                            shape = RoundedCornerShape(26.dp),
+                            accentColor = primaryAccent,
+                            secondaryAccent = secondaryAccent
+                        )
+                        .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_empty_library),
-                        contentDescription = strings.emptyLibraryTitle,
+                        painter = painterResource(
+                            id = if (isVideos) R.drawable.img_empty_library else R.drawable.img_audio_disc_art
+                        ),
+                        contentDescription = sectionTitle,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(185.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .height(170.dp)
+                            .clip(RoundedCornerShape(20.dp))
                             .border(
                                 1.dp,
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                RoundedCornerShape(24.dp)
+                                RoundedCornerShape(20.dp)
                             )
                     )
                     Text(
-                        text = strings.emptyLibraryTitle,
+                        text = if (isVideos) strings.tabVideos else strings.resolvedNavSongs,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -671,29 +718,27 @@ fun LibraryScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
-                            onClick = onScanFolder,
+                            onClick = onPickPrimaryMedia,
                             shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            )
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryAccent)
+                        ) {
+                            Icon(primaryIcon, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(primaryPickLabel)
+                        }
+                        OutlinedButton(
+                            onClick = onScanFolder,
+                            shape = RoundedCornerShape(16.dp)
                         ) {
                             Icon(Icons.Default.FolderOpen, null)
                             Spacer(Modifier.width(6.dp))
                             Text(strings.scanFolder)
                         }
-                        OutlinedButton(
-                            onClick = onOpenAddSheet,
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Icon(Icons.Default.Add, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.addMedia)
-                        }
                     }
                 }
             }
         } else {
-            items(mediaItems, key = { it.id }) { item ->
+            items(mediaItems, key = { "${prefix}_${it.id}" }) { item ->
                 MediaItemCard(
                     media = item,
                     isCurrentlyPlaying = item.id == currentMediaId,
@@ -712,25 +757,44 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun QuickHeroPill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun StatGlassBadge(
+    icon: ImageVector,
+    text: String,
+    accent: Color
+) {
+    Row(
+        modifier = Modifier
+            .devaGlassOrb(accentColor = accent, shape = CircleShape)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(13.dp))
+        Text(text = text, style = MonoTimeStyle, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+private fun GlassActionTile(
+    icon: ImageVector,
     label: String,
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .border(0.8.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        color = Color(0xFF0E1322).copy(alpha = 0.72f),
-        shape = RoundedCornerShape(14.dp)
+            .devaGlassCard(shape = RoundedCornerShape(16.dp), accentColor = accent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .devaGlassOrb(accentColor = accent, shape = CircleShape),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
@@ -738,29 +802,29 @@ private fun QuickHeroPill(
                 tint = accent,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Composable
-private fun ContinuePlayingCard(
+private fun ContinueSectionCard(
     media: MediaItemEntity,
+    accent: Color,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .width(184.dp)
+            .width(188.dp)
             .devaGlassCard(
-                shape = RoundedCornerShape(20.dp),
-                accentColor = if (media.mediaType.isVideo) AmberGold else ElectricCyan
+                shape = RoundedCornerShape(22.dp),
+                accentColor = accent
             )
             .clickable(onClick = onClick)
     ) {
@@ -768,19 +832,20 @@ private fun ContinuePlayingCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(98.dp)
+                    .height(100.dp)
             ) {
                 MediaThumbnailBox(
                     media = media,
                     modifier = Modifier.fillMaxSize(),
-                    cornerRadiusDp = 14
+                    cornerRadiusDp = 16
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .size(34.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.58f)),
+                        .background(Color.Black.copy(alpha = 0.56f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.4f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -829,7 +894,7 @@ private fun ContinuePlayingCard(
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        MaterialTheme.colorScheme.primary,
+                                        accent,
                                         MaterialTheme.colorScheme.secondary
                                     )
                                 )

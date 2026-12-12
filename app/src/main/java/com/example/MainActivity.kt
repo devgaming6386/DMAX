@@ -25,8 +25,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleViewIntent(intent)
-        updatePipParams(autoEnter = false)
 
         setContent {
             DevaMaxApp(
@@ -36,6 +34,7 @@ class MainActivity : ComponentActivity() {
                 onVideoPlayingChanged = { activeVideo -> updatePipParams(autoEnter = activeVideo) }
             )
         }
+        handleViewIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -40,6 +40,7 @@ import com.example.player.AudioFxEngine
 import com.example.player.PlaybackService
 import com.example.player.PlayerSessionBridge
 import com.example.ui.theme.AppThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -55,10 +56,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-enum class LibraryTabFilter {
+enum class SectionSubFilter {
     ALL,
-    VIDEOS,
-    MUSIC,
     FAVORITES,
     STREAMS
 }
@@ -107,11 +106,13 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
         emptyList()
     )
 
-    val continuePlaying: StateFlow<List<MediaItemEntity>> = repository.continuePlaying.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        emptyList()
-    )
+    val continueVideos: StateFlow<List<MediaItemEntity>> = repository.continuePlaying
+        .combine(MutableStateFlow(Unit)) { items, _ -> items.filter { it.mediaType.isVideo } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val continueSongs: StateFlow<List<MediaItemEntity>> = repository.continuePlaying
+        .combine(MutableStateFlow(Unit)) { items, _ -> items.filter { !it.mediaType.isVideo } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val playlists: StateFlow<List<PlaylistWithMedia>> = repository.playlists.stateIn(
         viewModelScope,
@@ -119,43 +120,68 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
         emptyList()
     )
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    private val _videoSearchQuery = MutableStateFlow("")
+    val videoSearchQuery: StateFlow<String> = _videoSearchQuery.asStateFlow()
 
-    private val _selectedFilter = MutableStateFlow(LibraryTabFilter.ALL)
-    val selectedFilter: StateFlow<LibraryTabFilter> = _selectedFilter.asStateFlow()
+    private val _videoSubFilter = MutableStateFlow(SectionSubFilter.ALL)
+    val videoSubFilter: StateFlow<SectionSubFilter> = _videoSubFilter.asStateFlow()
 
-    private val _sortOption = MutableStateFlow(SortOption.RECENT)
-    val sortOption: StateFlow<SortOption> = _sortOption.asStateFlow()
+    private val _videoSortOption = MutableStateFlow(SortOption.RECENT)
+    val videoSortOption: StateFlow<SortOption> = _videoSortOption.asStateFlow()
 
-    val filteredMedia: StateFlow<List<MediaItemEntity>> = combine(
+    private val _songSearchQuery = MutableStateFlow("")
+    val songSearchQuery: StateFlow<String> = _songSearchQuery.asStateFlow()
+
+    private val _songSubFilter = MutableStateFlow(SectionSubFilter.ALL)
+    val songSubFilter: StateFlow<SectionSubFilter> = _songSubFilter.asStateFlow()
+
+    private val _songSortOption = MutableStateFlow(SortOption.RECENT)
+    val songSortOption: StateFlow<SortOption> = _songSortOption.asStateFlow()
+
+    val videoItems: StateFlow<List<MediaItemEntity>> = combine(
         allMedia,
-        _searchQuery,
-        _selectedFilter,
-        _sortOption
+        _videoSearchQuery,
+        _videoSubFilter,
+        _videoSortOption
     ) { items, query, filter, sort ->
-        val filtered = items.filter { item ->
+        filterAndSortSection(items.filter { it.mediaType.isVideo }, query, filter, sort)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val songItems: StateFlow<List<MediaItemEntity>> = combine(
+        allMedia,
+        _songSearchQuery,
+        _songSubFilter,
+        _songSortOption
+    ) { items, query, filter, sort ->
+        filterAndSortSection(items.filter { !it.mediaType.isVideo }, query, filter, sort)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private fun filterAndSortSection(
+        sectionItems: List<MediaItemEntity>,
+        query: String,
+        filter: SectionSubFilter,
+        sort: SortOption
+    ): List<MediaItemEntity> {
+        val q = query.trim()
+        val filtered = sectionItems.filter { item ->
             val matchesFilter = when (filter) {
-                LibraryTabFilter.ALL -> true
-                LibraryTabFilter.VIDEOS -> item.mediaType.isVideo
-                LibraryTabFilter.MUSIC -> !item.mediaType.isVideo
-                LibraryTabFilter.FAVORITES -> item.isFavorite
-                LibraryTabFilter.STREAMS -> item.mediaType.isStream
+                SectionSubFilter.ALL -> true
+                SectionSubFilter.FAVORITES -> item.isFavorite
+                SectionSubFilter.STREAMS -> item.mediaType.isStream
             }
-            val q = query.trim()
             val matchesQuery = q.isEmpty() ||
                 item.title.contains(q, ignoreCase = true) ||
                 item.artist.contains(q, ignoreCase = true) ||
                 item.album.contains(q, ignoreCase = true)
             matchesFilter && matchesQuery
         }
-        when (sort) {
+        return when (sort) {
             SortOption.TITLE -> filtered.sortedBy { it.title.lowercase(Locale.ROOT) }
             SortOption.RECENT -> filtered.sortedByDescending { it.addedAt }
             SortOption.DURATION -> filtered.sortedByDescending { it.durationMs }
             SortOption.MOST_PLAYED -> filtered.sortedByDescending { it.playCount }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
     private val _playbackState = MutableStateFlow(PlaybackUiState())
     val playbackState: StateFlow<PlaybackUiState> = _playbackState.asStateFlow()
@@ -275,7 +301,9 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
             repository.seedBuiltInSamplesIfEmpty()
             refreshLibraryInternal(showUpToDateMessage = false)
         }
-        connectToPlaybackService()
+        viewModelScope.launch(Dispatchers.Main) {
+            runCatching { connectToPlaybackService() }
+        }
         observePlayerBridge()
         observeEqPreferences()
         startPositionTicker()
@@ -397,16 +425,28 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
     fun observeBookmarks(mediaId: Long): Flow<List<BookmarkEntity>> =
         repository.observeBookmarks(mediaId)
 
-    fun setSearchQuery(query: String) {
-        _searchQuery.value = query
+    fun setVideoSearchQuery(query: String) {
+        _videoSearchQuery.value = query
     }
 
-    fun setFilter(filter: LibraryTabFilter) {
-        _selectedFilter.value = filter
+    fun setVideoSubFilter(filter: SectionSubFilter) {
+        _videoSubFilter.value = filter
     }
 
-    fun setSortOption(option: SortOption) {
-        _sortOption.value = option
+    fun setVideoSortOption(option: SortOption) {
+        _videoSortOption.value = option
+    }
+
+    fun setSongSearchQuery(query: String) {
+        _songSearchQuery.value = query
+    }
+
+    fun setSongSubFilter(filter: SectionSubFilter) {
+        _songSubFilter.value = filter
+    }
+
+    fun setSongSortOption(option: SortOption) {
+        _songSortOption.value = option
     }
 
     fun clearImportStatus() {
@@ -420,16 +460,19 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
                 repository.importLocalUri(uri, preferredIsVideo)
             }
             if (imported.isNotEmpty()) {
-                if (_selectedFilter.value == LibraryTabFilter.FAVORITES ||
-                    _selectedFilter.value == LibraryTabFilter.STREAMS
-                ) {
-                    _selectedFilter.value = LibraryTabFilter.ALL
+                if (imported.any { it.mediaType.isVideo }) {
+                    _videoSubFilter.value = SectionSubFilter.ALL
+                }
+                if (imported.any { !it.mediaType.isVideo }) {
+                    _songSubFilter.value = SectionSubFilter.ALL
                 }
                 _importStatusMessage.value = "${imported.size} media item(s) added"
             }
             if (autoPlayFirst && imported.isNotEmpty()) {
-                val all = repository.allMedia.first()
-                playMedia(imported.first(), all)
+                val firstItem = imported.first()
+                val sameTypeQueue = repository.allMedia.first()
+                    .filter { it.mediaType.isVideo == firstItem.mediaType.isVideo }
+                playMedia(firstItem, sameTypeQueue)
             }
         }
     }
@@ -471,10 +514,9 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
                 }.getOrDefault(0)
             }
         }
-        if (totalAdded > 0 && (_selectedFilter.value == LibraryTabFilter.FAVORITES ||
-                _selectedFilter.value == LibraryTabFilter.STREAMS)
-        ) {
-            _selectedFilter.value = LibraryTabFilter.ALL
+        if (totalAdded > 0) {
+            _videoSubFilter.value = SectionSubFilter.ALL
+            _songSubFilter.value = SectionSubFilter.ALL
         }
         if (showUpToDateMessage) {
             _importStatusMessage.value = if (totalAdded > 0) {
@@ -493,11 +535,8 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
                 prefsRepo.setHasSeenMediaPrompt(true)
                 prefsRepo.addLinkedFolderUri(treeUri.toString())
                 val added = repository.scanDocumentTree(treeUri)
-                if (_selectedFilter.value == LibraryTabFilter.FAVORITES ||
-                    _selectedFilter.value == LibraryTabFilter.STREAMS
-                ) {
-                    _selectedFilter.value = LibraryTabFilter.ALL
-                }
+                _videoSubFilter.value = SectionSubFilter.ALL
+                _songSubFilter.value = SectionSubFilter.ALL
                 _importStatusMessage.value = if (added > 0) {
                     "$added media file(s) found & added"
                 } else {
