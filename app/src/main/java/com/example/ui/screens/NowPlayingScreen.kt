@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
@@ -44,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Brightness6
@@ -68,7 +70,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -113,6 +114,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.ContentFrame
 import com.example.R
 import com.example.data.local.BookmarkEntity
@@ -129,6 +131,7 @@ import com.example.util.formatDurationMs
 import com.example.viewmodel.PlaybackUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -355,6 +358,7 @@ fun NowPlayingScreen(
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun VideoPlayerSurfaceUi(
     player: Player?,
@@ -633,7 +637,7 @@ private fun VideoPlayerSurfaceUi(
                 ) {
                     if (hudIconType == 1 || hudIconType == 2) {
                         Icon(
-                            imageVector = if (hudIconType == 1) Icons.Default.Brightness6 else Icons.Default.VolumeUp,
+                            imageVector = if (hudIconType == 1) Icons.Default.Brightness6 else Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = null,
                             tint = if (hudIconType == 1) AmberGold else ElectricCyan
                         )
@@ -687,7 +691,7 @@ private fun VideoPlayerSurfaceUi(
             ) {
                 Icon(Icons.Default.CenterFocusWeak, null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
                 Text(
-                    text = "${String.format("%.1f", videoZoom)}x",
+                    text = "${String.format(Locale.US, "%.1f", videoZoom)}x",
                     style = MonoTimeStyle,
                     color = Color.White
                 )

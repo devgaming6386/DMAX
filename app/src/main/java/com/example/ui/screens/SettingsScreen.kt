@@ -100,6 +100,7 @@ fun SettingsScreen(
     onSetBackgroundPlay: (Boolean) -> Unit,
     onUpdateSubtitleStyle: (Float, Float, Long) -> Unit,
     onClearHistory: () -> Unit,
+    modifier: Modifier = Modifier,
     isScanning: Boolean = false,
     onScanFolder: () -> Unit = {},
     onScanMovies: () -> Unit = {},
@@ -108,8 +109,7 @@ fun SettingsScreen(
     onUnlinkFolder: (String) -> Unit = {},
     onPickVideo: () -> Unit = {},
     onPickAudio: () -> Unit = {},
-    onOpenPermissionsHub: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onOpenPermissionsHub: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current

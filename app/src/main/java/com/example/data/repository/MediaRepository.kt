@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -374,7 +375,7 @@ class MediaRepository(
         if (existing != null) return@withContext existing
 
         val derivedTitle = title.trim().ifBlank {
-            Uri.parse(trimmedUrl).lastPathSegment?.substringBeforeLast('.')?.ifBlank { null }
+            trimmedUrl.toUri().lastPathSegment?.substringBeforeLast('.')?.ifBlank { null }
                 ?: "Network Stream"
         }
         val mediaType = if (isVideoStream) MediaType.STREAM_VIDEO else MediaType.STREAM_AUDIO

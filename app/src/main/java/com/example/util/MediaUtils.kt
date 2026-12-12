@@ -3,7 +3,7 @@ package com.example.util
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
-import android.net.Uri
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -37,7 +37,7 @@ suspend fun extractVideoThumbnail(context: Context, uriStr: String): Bitmap? =
         }
         val retriever = MediaMetadataRetriever()
         try {
-            retriever.setDataSource(context, Uri.parse(uriStr))
+            retriever.setDataSource(context, uriStr.toUri())
             retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: retriever.frameAtTime
         } catch (_: Exception) {

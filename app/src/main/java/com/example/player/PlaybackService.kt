@@ -310,7 +310,7 @@ class PlaybackService : Service() {
         }
 
         return builder
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_devamax_notif)
             .setContentTitle(title)
             .setContentText(artist)
             .setContentIntent(contentIntent)

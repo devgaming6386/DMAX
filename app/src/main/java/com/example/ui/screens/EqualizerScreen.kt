@@ -57,6 +57,7 @@ import com.example.ui.theme.devaGlassCard
 import com.example.ui.theme.devaGlassChip
 import com.example.ui.theme.devaGlassOrb
 import com.example.util.formatFreqHz
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -304,7 +305,7 @@ fun EqualizerScreen(
                     }
                     FxSliderRow(
                         label = strings.speedControl,
-                        valueText = String.format("%.2fx", playbackSpeed),
+                        valueText = String.format(Locale.US, "%.2fx", playbackSpeed),
                         value = playbackSpeed,
                         range = 0.25f..3.0f,
                         enabled = true,
@@ -312,7 +313,7 @@ fun EqualizerScreen(
                     )
                     FxSliderRow(
                         label = strings.pitchControl,
-                        valueText = String.format("%.2fx", playbackPitch),
+                        valueText = String.format(Locale.US, "%.2fx", playbackPitch),
                         value = playbackPitch,
                         range = 0.5f..1.5f,
                         enabled = true,
@@ -347,7 +348,7 @@ fun EqualizerScreen(
                         }
                         if (sleepRemainingSec > 0) {
                             Text(
-                                text = String.format("%02d:%02d", sleepRemainingSec / 60, sleepRemainingSec % 60),
+                                text = String.format(Locale.US, "%02d:%02d", sleepRemainingSec / 60, sleepRemainingSec % 60),
                                 style = MonoTimeStyle,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -398,7 +399,7 @@ private fun VerticalEqFader(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
-            text = String.format("%+.0f", dbVal),
+            text = String.format(Locale.US, "%+.0f", dbVal),
             style = MonoTimeStyle,
             color = if (enabled) primary else MaterialTheme.colorScheme.onSurfaceVariant
         )

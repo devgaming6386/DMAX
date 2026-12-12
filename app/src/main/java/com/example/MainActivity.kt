@@ -3,6 +3,7 @@ package com.example
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
@@ -25,12 +26,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleViewIntent(intent)
+        updatePipParams(autoEnter = false)
 
         setContent {
             DevaMaxApp(
                 viewModel = viewModel,
                 isInPipMode = isInPipMode,
-                onEnterPip = ::triggerPipMode
+                onEnterPip = ::triggerPipMode,
+                onVideoPlayingChanged = { activeVideo -> updatePipParams(autoEnter = activeVideo) }
             )
         }
     }
@@ -55,17 +58,44 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun triggerPipMode() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val videoSize = viewModel.playbackState.value.videoSize
-            val ratio = if (videoSize.width > 0 && videoSize.height > 0) {
-                Rational(videoSize.width, videoSize.height)
-            } else {
-                Rational(16, 9)
+    private fun buildPipParams(autoEnter: Boolean): PictureInPictureParams? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        val videoSize = viewModel.playbackState.value.videoSize
+        val ratio = if (videoSize.width > 0 && videoSize.height > 0) {
+            val aspect = videoSize.width.toFloat() / videoSize.height.toFloat()
+            when {
+                aspect > 2.39f -> Rational(239, 100)
+                aspect < 0.42f -> Rational(100, 239)
+                else -> Rational(videoSize.width, videoSize.height)
             }
-            val params = PictureInPictureParams.Builder()
-                .setAspectRatio(ratio)
-                .build()
+        } else {
+            Rational(16, 9)
+        }
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(ratio)
+        val decor = window?.decorView
+        if (decor != null && decor.width > 0 && decor.height > 0) {
+            val rect = Rect()
+            decor.getGlobalVisibleRect(rect)
+            builder.setSourceRectHint(rect)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(autoEnter)
+            builder.setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
+    }
+
+    private fun updatePipParams(autoEnter: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val params = buildPipParams(autoEnter) ?: return
+            runCatching { setPictureInPictureParams(params) }
+        }
+    }
+
+    private fun triggerPipMode() {
+        val params = buildPipParams(autoEnter = true) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             runCatching { enterPictureInPictureMode(params) }
         }
     }

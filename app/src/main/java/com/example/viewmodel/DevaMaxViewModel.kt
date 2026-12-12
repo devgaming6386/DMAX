@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
@@ -466,7 +467,7 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
                 prefsRepo.removeLinkedFolderUri(folderStr)
             } else {
                 totalAdded += runCatching {
-                    repository.scanDocumentTree(Uri.parse(folderStr))
+                    repository.scanDocumentTree(folderStr.toUri())
                 }.getOrDefault(0)
             }
         }
@@ -846,6 +847,7 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
+    @OptIn(UnstableApi::class)
     fun getCurrentMediaTechnicalInfo(): MediaTechnicalInfo? {
         val current = _playbackState.value.currentMedia ?: return null
         val player = _activePlayer.value
@@ -1096,11 +1098,11 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
 
         val builder = MediaItem.Builder()
             .setMediaId(entity.id.toString())
-            .setUri(Uri.parse(entity.uri))
+            .setUri(entity.uri.toUri())
             .setMediaMetadata(metadata)
 
         if (!entity.subtitleUri.isNullOrBlank()) {
-            val subUri = Uri.parse(entity.subtitleUri)
+            val subUri = entity.subtitleUri.toUri()
             val subMime = if (entity.subtitleUri.endsWith(".vtt", ignoreCase = true)) {
                 MimeTypes.TEXT_VTT
             } else {

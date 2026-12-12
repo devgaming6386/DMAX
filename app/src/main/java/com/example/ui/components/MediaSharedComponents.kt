@@ -864,17 +864,19 @@ fun MediaTechnicalInfoDialog(
                 if (res.isNotBlank()) {
                     InfoRow(strings.resolutionLabel, res)
                 }
-                if (!techInfo?.videoCodec.isNullOrBlank()) {
-                    InfoRow("Video Codec", techInfo!!.videoCodec)
-                }
-                if (!techInfo?.audioCodec.isNullOrBlank()) {
-                    InfoRow("Audio Codec", techInfo!!.audioCodec)
-                }
-                if ((techInfo?.sampleRateHz ?: 0) > 0) {
-                    InfoRow("Sample Rate", "${techInfo!!.sampleRateHz} Hz (${techInfo.channelCount}ch)")
-                }
-                if ((techInfo?.bitrateBps ?: 0) > 0) {
-                    InfoRow("Bitrate", "${techInfo!!.bitrateBps / 1000} kbps")
+                techInfo?.let { info ->
+                    if (info.videoCodec.isNotBlank()) {
+                        InfoRow("Video Codec", info.videoCodec)
+                    }
+                    if (info.audioCodec.isNotBlank()) {
+                        InfoRow("Audio Codec", info.audioCodec)
+                    }
+                    if (info.sampleRateHz > 0) {
+                        InfoRow("Sample Rate", "${info.sampleRateHz} Hz (${info.channelCount}ch)")
+                    }
+                    if (info.bitrateBps > 0) {
+                        InfoRow("Bitrate", "${info.bitrateBps / 1000} kbps")
+                    }
                 }
                 InfoRow(strings.sourceLabel, media.uri)
             }

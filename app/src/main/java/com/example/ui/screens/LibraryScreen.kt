@@ -105,6 +105,7 @@ fun LibraryScreen(
     onAddToPlaylist: (MediaItemEntity) -> Unit,
     onShowInfo: (MediaItemEntity) -> Unit,
     onDeleteMedia: (MediaItemEntity) -> Unit,
+    modifier: Modifier = Modifier,
     linkedFoldersCount: Int = 0,
     isScanning: Boolean = false,
     onScanFolder: () -> Unit = {},
@@ -112,8 +113,7 @@ fun LibraryScreen(
     onScanMusic: () -> Unit = {},
     onScanDcim: () -> Unit = {},
     onRescanFolders: () -> Unit = {},
-    onOpenPermissionsHub: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onOpenPermissionsHub: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     var sortMenuOpen by remember { mutableStateOf(false) }
@@ -141,7 +141,7 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.devamax_icon_fg),
+                            painter = painterResource(id = R.drawable.devamax_logo_fg),
                             contentDescription = strings.appName,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier

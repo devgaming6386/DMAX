@@ -6,13 +6,25 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,16 +33,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -57,30 +73,41 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.R
 import com.example.data.local.MediaItemEntity
 import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
@@ -102,7 +129,9 @@ import com.example.ui.theme.DevaMaxTheme
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.devaGlassCard
 import com.example.viewmodel.DevaMaxViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable object LibraryRoute
@@ -115,7 +144,8 @@ import kotlinx.serialization.Serializable
 fun DevaMaxApp(
     viewModel: DevaMaxViewModel,
     isInPipMode: Boolean,
-    onEnterPip: () -> Unit
+    onEnterPip: () -> Unit,
+    onVideoPlayingChanged: (Boolean) -> Unit = {}
 ) {
     val prefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val strings = remember(prefs.language) { stringsForLanguage(prefs.language) }
@@ -228,6 +258,21 @@ fun DevaMaxApp(
 
     var showPermissionsHub by remember(prefs.hasSeenMediaPrompt, prefs.linkedFolderUris.isEmpty()) {
         mutableStateOf(!prefs.hasSeenMediaPrompt && prefs.linkedFolderUris.isEmpty())
+    }
+    var showLaunchSplash by rememberSaveable { mutableStateOf(!isInPipMode) }
+
+    LaunchedEffect(showLaunchSplash) {
+        if (showLaunchSplash) {
+            delay(1150L)
+            showLaunchSplash = false
+        }
+    }
+
+    val isActiveVideoPlayback = isOnPlayerScreen &&
+        playbackState.isPlaying &&
+        playbackState.currentMedia?.mediaType?.isVideo == true
+    LaunchedEffect(isActiveVideoPlayback) {
+        onVideoPlayingChanged(isActiveVideoPlayback)
     }
 
     CompositionLocalProvider(
@@ -575,6 +620,17 @@ fun DevaMaxApp(
                         }
                     }
                 }
+                AnimatedVisibility(
+                    visible = showLaunchSplash && !isInPipMode,
+                    enter = fadeIn(tween(120)),
+                    exit = fadeOut(tween(420)) + scaleOut(
+                        targetScale = 1.07f,
+                        animationSpec = tween(420, easing = FastOutSlowInEasing)
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DevaMaxLaunchOverlay(appName = strings.appName)
+                }
             }
 
             if (showAddSheet) {
@@ -615,7 +671,7 @@ fun DevaMaxApp(
                 )
             }
 
-            if (showPermissionsHub) {
+            if (showPermissionsHub && !showLaunchSplash) {
                 PermissionsHubSheet(
                     linkedFolderUris = prefs.linkedFolderUris,
                     isScanning = isScanning,
@@ -794,4 +850,182 @@ private fun FloatingBottomDock(
         }
     }
 }
+
+@Composable
+private fun DevaMaxLaunchOverlay(appName: String) {
+    val logoScale = remember { Animatable(0.66f) }
+    val titleAlpha = remember { Animatable(0f) }
+    val sweepFraction = remember { Animatable(0.08f) }
+
+    LaunchedEffect(Unit) {
+        launch {
+            logoScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            )
+        }
+        launch {
+            delay(180L)
+            titleAlpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+        }
+        launch {
+            sweepFraction.animateTo(1f, tween(920, easing = FastOutSlowInEasing))
+        }
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "launch_rings")
+    val ringRotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ring_spin"
+    )
+    val auraPulse by infiniteTransition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "aura_pulse"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF050C1C)),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height * 0.44f)
+            val glowRadius = size.minDimension * 0.48f * auraPulse
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        ElectricCyan.copy(alpha = 0.22f),
+                        AmberGold.copy(alpha = 0.10f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = glowRadius
+                ),
+                radius = glowRadius,
+                center = center
+            )
+
+            val outerArcRadius = 112.dp.toPx() * logoScale.value
+            drawArc(
+                brush = Brush.sweepGradient(
+                    listOf(AmberGold, ElectricCyan, Color.Transparent, AmberGold)
+                ),
+                startAngle = ringRotation,
+                sweepAngle = 250f,
+                useCenter = false,
+                topLeft = Offset(center.x - outerArcRadius, center.y - outerArcRadius),
+                size = Size(outerArcRadius * 2f, outerArcRadius * 2f),
+                style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            val innerArcRadius = 92.dp.toPx() * logoScale.value
+            drawArc(
+                brush = Brush.sweepGradient(
+                    listOf(ElectricCyan, Color.Transparent, AmberGold.copy(alpha = 0.7f), ElectricCyan)
+                ),
+                startAngle = -ringRotation * 1.4f,
+                sweepAngle = 210f,
+                useCenter = false,
+                topLeft = Offset(center.x - innerArcRadius, center.y - innerArcRadius),
+                size = Size(innerArcRadius * 2f, innerArcRadius * 2f),
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.padding(horizontal = 32.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(144.dp)
+                    .scale(logoScale.value)
+                    .clip(CircleShape)
+                    .border(
+                        width = 1.2.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.45f),
+                                ElectricCyan.copy(alpha = 0.35f),
+                                AmberGold.copy(alpha = 0.35f)
+                            )
+                        ),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.devamax_logo_fg),
+                    contentDescription = appName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.alpha(titleAlpha.value)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .devaGlassCard(shape = RoundedCornerShape(22.dp), borderWidth = 1.dp)
+                        .padding(horizontal = 24.dp, vertical = 10.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = appName,
+                            style = MaterialTheme.typography.headlineMedium.merge(
+                                TextStyle(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.2.sp,
+                                    brush = Brush.horizontalGradient(listOf(AmberGold, Color.White, ElectricCyan))
+                                )
+                            )
+                        )
+                        Text(
+                            text = "ULTRA HD CINEMA & HI-FI",
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
+                            color = Color.White.copy(alpha = 0.72f)
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(2.dp))
+
+                Box(
+                    modifier = Modifier
+                        .width(136.dp)
+                        .height(3.5.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(sweepFraction.value)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(Brush.horizontalGradient(listOf(ElectricCyan, AmberGold)))
+                    )
+                }
+            }
+        }
+    }
+}
+
 

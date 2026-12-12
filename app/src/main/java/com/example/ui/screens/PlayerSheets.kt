@@ -58,6 +58,7 @@ import com.example.data.model.TrackOptionUi
 import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.MonoTimeStyle
 import com.example.util.formatDurationMs
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -222,7 +223,7 @@ fun SpeedPitchBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(strings.pitchControl, style = MaterialTheme.typography.titleMedium)
-                Text(String.format("%.2fx", pitch), style = MonoTimeStyle, color = MaterialTheme.colorScheme.primary)
+                Text(String.format(Locale.US, "%.2fx", pitch), style = MonoTimeStyle, color = MaterialTheme.colorScheme.primary)
             }
             Slider(
                 value = pitch,
