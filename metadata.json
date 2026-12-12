@@ -1,0 +1,6 @@
+{
+  "name": "DevaMax",
+  "description": "Universal video and audio media player with equalizer, subtitle support, playlists, gestures, PiP, and 20+ languages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

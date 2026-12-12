@@ -1,0 +1,662 @@
+package com.example.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.data.local.MediaItemEntity
+import com.example.i18n.LocalAppLanguage
+import com.example.i18n.LocalAppStrings
+import com.example.i18n.stringsForLanguage
+import com.example.ui.components.AddMediaSheet
+import com.example.ui.components.AddToPlaylistDialog
+import com.example.ui.components.MediaTechnicalInfoDialog
+import com.example.ui.components.MiniPlayerBar
+import com.example.ui.components.StreamUrlDialog
+import com.example.ui.screens.EqualizerScreen
+import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.NowPlayingScreen
+import com.example.ui.screens.PlaylistsScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.AmberGold
+import com.example.ui.theme.DevaMaxTheme
+import com.example.ui.theme.ElectricCyan
+import com.example.viewmodel.DevaMaxViewModel
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.serialization.Serializable
+
+@Serializable object LibraryRoute
+@Serializable object PlaylistsRoute
+@Serializable object EqualizerRoute
+@Serializable object SettingsRoute
+@Serializable object NowPlayingRoute
+
+@Composable
+fun DevaMaxApp(
+    viewModel: DevaMaxViewModel,
+    isInPipMode: Boolean,
+    onEnterPip: () -> Unit
+) {
+    val prefs by viewModel.userPreferences.collectAsStateWithLifecycle()
+    val strings = remember(prefs.language) { stringsForLanguage(prefs.language) }
+    val layoutDirection = if (prefs.language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+    val filteredMedia by viewModel.filteredMedia.collectAsStateWithLifecycle()
+    val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
+    val continueItems by viewModel.continuePlaying.collectAsStateWithLifecycle()
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
+    val sortOption by viewModel.sortOption.collectAsStateWithLifecycle()
+    val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+    val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
+    val eqBands by viewModel.eqBands.collectAsStateWithLifecycle()
+
+    val currentMediaId = playbackState.currentMedia?.id
+    val bookmarksFlow = remember(currentMediaId) {
+        if (currentMediaId != null) viewModel.observeBookmarks(currentMediaId) else flowOf(emptyList())
+    }
+    val bookmarks by bookmarksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    var showAddSheet by remember { mutableStateOf(false) }
+    var showStreamDialog by remember { mutableStateOf(false) }
+    var playlistPickerTarget by remember { mutableStateOf<MediaItemEntity?>(null) }
+    var infoDialogTarget by remember { mutableStateOf<MediaItemEntity?>(null) }
+
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            viewModel.importMediaUris(uris, preferredIsVideo = true, autoPlayFirst = false)
+        }
+    }
+
+    val audioFilePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            viewModel.importMediaUris(uris, preferredIsVideo = null, autoPlayFirst = false)
+        }
+    }
+
+    val subtitlePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.attachExternalSubtitle(uri)
+        }
+    }
+
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+    val isOnPlayerScreen = currentDestination?.hasRoute<NowPlayingRoute>() == true
+
+    val launchPickVideos = {
+        videoPickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+        )
+    }
+    val launchPickAudioFiles = {
+        audioFilePickerLauncher.launch(arrayOf("audio/*", "video/*"))
+    }
+
+    CompositionLocalProvider(
+        LocalAppStrings provides strings,
+        LocalAppLanguage provides prefs.language,
+        LocalLayoutDirection provides layoutDirection
+    ) {
+        DevaMaxTheme(themeMode = prefs.themeMode) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+            ) {
+                val useNavRail = maxWidth >= 600.dp
+                val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+                if (!isOnPlayerScreen) {
+                    AmbientGlowBackdrop(isDarkSurface = isDarkSurface)
+                }
+
+                val navItems = listOf(
+                    Triple(LibraryRoute, strings.navLibrary, Pair(Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary)),
+                    Triple(PlaylistsRoute, strings.navPlaylists, Pair(Icons.AutoMirrored.Filled.QueueMusic, Icons.AutoMirrored.Outlined.QueueMusic)),
+                    Triple(EqualizerRoute, strings.navEqualizer, Pair(Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq)),
+                    Triple(SettingsRoute, strings.navSettings, Pair(Icons.Filled.Settings, Icons.Outlined.Settings))
+                )
+
+                val navigateTopLevel: (Any) -> Unit = { route ->
+                    navController.navigate(route) {
+                        popUpTo<LibraryRoute> { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    contentWindowInsets = if (isOnPlayerScreen) WindowInsets(0) else WindowInsets.safeDrawing
+                ) { innerPadding ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        if (!isOnPlayerScreen && useNavRail) {
+                            NavigationRail(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f),
+                                modifier = Modifier.fillMaxHeight()
+                            ) {
+                                navItems.forEach { (route, label, icons) ->
+                                    val selected = when (route) {
+                                        is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
+                                        is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true
+                                        is EqualizerRoute -> currentDestination?.hasRoute<EqualizerRoute>() == true
+                                        is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
+                                        else -> false
+                                    }
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { navigateTopLevel(route) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) icons.first else icons.second,
+                                                contentDescription = label
+                                            )
+                                        },
+                                        label = { Text(label, maxLines = 1) },
+                                        modifier = Modifier.testTag("nav_${route::class.simpleName}")
+                                    )
+                                }
+                            }
+                        }
+
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            NavHost(
+                                navController = navController,
+                                startDestination = LibraryRoute,
+                                enterTransition = { fadeIn(tween(200)) },
+                                exitTransition = { fadeOut(tween(180)) }
+                            ) {
+                                composable<LibraryRoute> {
+                                    LibraryScreen(
+                                        mediaItems = filteredMedia,
+                                        continueItems = continueItems,
+                                        currentMediaId = currentMediaId,
+                                        searchQuery = searchQuery,
+                                        selectedFilter = selectedFilter,
+                                        sortOption = sortOption,
+                                        onSearchQueryChange = viewModel::setSearchQuery,
+                                        onFilterChange = viewModel::setFilter,
+                                        onSortChange = viewModel::setSortOption,
+                                        onPlayMedia = { media ->
+                                            val queue = filteredMedia.ifEmpty { allMedia }
+                                            viewModel.playMedia(media, queue)
+                                            navController.navigate(NowPlayingRoute)
+                                        },
+                                        onPlayAll = {
+                                            val list = filteredMedia.ifEmpty { allMedia }
+                                            if (list.isNotEmpty()) {
+                                                viewModel.playMedia(list.first(), list)
+                                                navController.navigate(NowPlayingRoute)
+                                            }
+                                        },
+                                        onShuffleAll = {
+                                            val list = filteredMedia.ifEmpty { allMedia }.shuffled()
+                                            if (list.isNotEmpty()) {
+                                                viewModel.playMedia(list.first(), list)
+                                                navController.navigate(NowPlayingRoute)
+                                            }
+                                        },
+                                        onPickVideo = launchPickVideos,
+                                        onPickAudio = launchPickAudioFiles,
+                                        onOpenStreamDialog = { showStreamDialog = true },
+                                        onOpenAddSheet = { showAddSheet = true },
+                                        onToggleFavorite = viewModel::toggleFavorite,
+                                        onPlayNext = viewModel::playNextInQueue,
+                                        onAddToQueue = viewModel::addToQueue,
+                                        onAddToPlaylist = { playlistPickerTarget = it },
+                                        onShowInfo = { infoDialogTarget = it },
+                                        onDeleteMedia = viewModel::deleteMedia
+                                    )
+                                }
+
+                                composable<PlaylistsRoute> {
+                                    PlaylistsScreen(
+                                        playlists = playlists,
+                                        onCreatePlaylist = { viewModel.createPlaylist(it) },
+                                        onRenamePlaylist = viewModel::renamePlaylist,
+                                        onDeletePlaylist = viewModel::deletePlaylist,
+                                        onPlayPlaylist = { items, idx, _ ->
+                                            if (items.isNotEmpty()) {
+                                                viewModel.playMedia(items[idx], items)
+                                                navController.navigate(NowPlayingRoute)
+                                            }
+                                        },
+                                        onRemoveFromPlaylist = viewModel::removeFromPlaylist
+                                    )
+                                }
+
+                                composable<EqualizerRoute> {
+                                    EqualizerScreen(
+                                        eqEnabled = prefs.eqEnabled,
+                                        bands = eqBands,
+                                        presets = viewModel.eqPresets,
+                                        selectedPresetId = prefs.eqPresetId,
+                                        bassStrength = prefs.bassBoostStrength,
+                                        virtualizerStrength = prefs.virtualizerStrength,
+                                        preampGainMb = prefs.preampGainMb,
+                                        playbackSpeed = playbackState.playbackSpeed,
+                                        playbackPitch = playbackState.playbackPitch,
+                                        sleepRemainingSec = playbackState.sleepTimerRemainingSec,
+                                        sleepAfterTrack = playbackState.sleepAfterCurrentTrack,
+                                        onToggleEq = viewModel::setEqEnabled,
+                                        onSelectPreset = viewModel::selectEqPreset,
+                                        onUpdateBand = viewModel::updateEqBand,
+                                        onBassChange = viewModel::setBassBoost,
+                                        onVirtualizerChange = viewModel::setVirtualizer,
+                                        onPreampChange = viewModel::setPreampGain,
+                                        onSpeedChange = viewModel::setPlaybackSpeed,
+                                        onPitchChange = viewModel::setPlaybackPitch,
+                                        onSetSleepMinutes = viewModel::setSleepTimerMinutes,
+                                        onToggleSleepEndOfTrack = viewModel::toggleSleepAfterCurrentTrack
+                                    )
+                                }
+
+                                composable<SettingsRoute> {
+                                    SettingsScreen(
+                                        preferences = prefs,
+                                        onSelectLanguage = viewModel::setLanguage,
+                                        onSelectTheme = viewModel::setThemeMode,
+                                        onSetSkipSeconds = viewModel::setSkipSeconds,
+                                        onSetAutoResume = viewModel::setAutoResume,
+                                        onSetAutoPlayNext = viewModel::setAutoPlayNext,
+                                        onSetGestureControls = viewModel::setGestureControls,
+                                        onSetBackgroundPlay = viewModel::setBackgroundPlay,
+                                        onUpdateSubtitleStyle = viewModel::updateSubtitleStyle,
+                                        onClearHistory = viewModel::clearHistory
+                                    )
+                                }
+
+                                composable<NowPlayingRoute>(
+                                    enterTransition = {
+                                        slideInVertically(tween(260)) { it / 5 } + fadeIn(tween(240))
+                                    },
+                                    exitTransition = {
+                                        slideOutVertically(tween(220)) { it / 5 } + fadeOut(tween(200))
+                                    },
+                                    popEnterTransition = {
+                                        slideInVertically(tween(260)) { it / 5 } + fadeIn(tween(240))
+                                    },
+                                    popExitTransition = {
+                                        slideOutVertically(tween(220)) { it / 5 } + fadeOut(tween(200))
+                                    }
+                                ) {
+                                    NowPlayingScreen(
+                                        player = activePlayer,
+                                        playbackState = playbackState,
+                                        preferences = prefs,
+                                        bookmarks = bookmarks,
+                                        isInPipMode = isInPipMode,
+                                        onBack = { navController.popBackStack() },
+                                        onTogglePlayPause = viewModel::togglePlayPause,
+                                        onSeekTo = viewModel::seekTo,
+                                        onSeekBy = viewModel::seekBy,
+                                        onSkipNext = viewModel::skipNext,
+                                        onSkipPrevious = viewModel::skipPrevious,
+                                        onToggleFavorite = {
+                                            playbackState.currentMedia?.let { viewModel.toggleFavorite(it) }
+                                        },
+                                        onCycleRepeat = viewModel::cycleRepeatMode,
+                                        onToggleShuffle = viewModel::toggleShuffle,
+                                        onCycleAspectRatio = viewModel::cycleAspectRatio,
+                                        onSpeedChange = viewModel::setPlaybackSpeed,
+                                        onPitchChange = viewModel::setPlaybackPitch,
+                                        onSelectAudioTrack = { opt ->
+                                            viewModel.selectTrackOption(androidx.media3.common.C.TRACK_TYPE_AUDIO, opt)
+                                        },
+                                        onSelectSubtitleTrack = { opt ->
+                                            viewModel.selectTrackOption(androidx.media3.common.C.TRACK_TYPE_TEXT, opt)
+                                        },
+                                        onDisableSubtitles = {
+                                            viewModel.disableTrackType(androidx.media3.common.C.TRACK_TYPE_TEXT)
+                                        },
+                                        onLoadExternalSubtitle = {
+                                            subtitlePickerLauncher.launch(arrayOf("*/*"))
+                                        },
+                                        onSetPointA = viewModel::setPointA,
+                                        onSetPointB = viewModel::setPointB,
+                                        onClearAbLoop = viewModel::clearAbLoop,
+                                        onAddBookmark = { label ->
+                                            playbackState.currentMedia?.let { m ->
+                                                viewModel.addBookmark(m.id, playbackState.currentPositionMs, label)
+                                            }
+                                        },
+                                        onDeleteBookmark = viewModel::deleteBookmark,
+                                        onJumpQueueIndex = viewModel::jumpToQueueIndex,
+                                        onRemoveQueueIndex = viewModel::removeFromQueue,
+                                        onEnterPip = onEnterPip,
+                                        onOpenEqualizer = {
+                                            navController.navigate(EqualizerRoute) {
+                                                popUpTo<LibraryRoute> { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        onFetchTechInfo = viewModel::getCurrentMediaTechnicalInfo
+                                    )
+                                }
+                            }
+
+                            // Floating MiniPlayer + Frosted Dock on Compact/Medium screens
+                            if (!isOnPlayerScreen && !useNavRail) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(
+                                                    Color.Transparent,
+                                                    MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
+                                                    MaterialTheme.colorScheme.background.copy(alpha = 0.96f)
+                                                )
+                                            )
+                                        )
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .widthIn(max = 520.dp)
+                                            .fillMaxWidth()
+                                            .padding(bottom = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        playbackState.currentMedia?.let { current ->
+                                            MiniPlayerBar(
+                                                media = current,
+                                                isPlaying = playbackState.isPlaying,
+                                                positionMs = playbackState.currentPositionMs,
+                                                durationMs = playbackState.durationMs,
+                                                onOpenPlayer = { navController.navigate(NowPlayingRoute) },
+                                                onTogglePlayPause = viewModel::togglePlayPause,
+                                                onSkipNext = viewModel::skipNext
+                                            )
+                                        }
+                                        FloatingBottomDock(
+                                            navItems = navItems,
+                                            isSelected = { route ->
+                                                when (route) {
+                                                    is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
+                                                    is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true
+                                                    is EqualizerRoute -> currentDestination?.hasRoute<EqualizerRoute>() == true
+                                                    is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
+                                                    else -> false
+                                                }
+                                            },
+                                            onSelect = navigateTopLevel
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Floating MiniPlayer on Wide screens (NavRail layout)
+                            if (!isOnPlayerScreen && useNavRail && playbackState.currentMedia != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .widthIn(max = 560.dp)
+                                        .padding(bottom = 12.dp)
+                                ) {
+                                    MiniPlayerBar(
+                                        media = playbackState.currentMedia!!,
+                                        isPlaying = playbackState.isPlaying,
+                                        positionMs = playbackState.currentPositionMs,
+                                        durationMs = playbackState.durationMs,
+                                        onOpenPlayer = { navController.navigate(NowPlayingRoute) },
+                                        onTogglePlayPause = viewModel::togglePlayPause,
+                                        onSkipNext = viewModel::skipNext
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showAddSheet) {
+                AddMediaSheet(
+                    onDismiss = { showAddSheet = false },
+                    onPickVideos = launchPickVideos,
+                    onPickAudioFiles = launchPickAudioFiles,
+                    onOpenStreamDialog = { showStreamDialog = true }
+                )
+            }
+
+            if (showStreamDialog) {
+                StreamUrlDialog(
+                    onDismiss = { showStreamDialog = false },
+                    onConfirm = { url, title, isVideo ->
+                        showStreamDialog = false
+                        viewModel.addAndPlayStream(url, title, isVideo, autoPlay = true)
+                        navController.navigate(NowPlayingRoute)
+                    }
+                )
+            }
+
+            playlistPickerTarget?.let { target ->
+                AddToPlaylistDialog(
+                    playlists = playlists,
+                    onDismiss = { playlistPickerTarget = null },
+                    onSelectPlaylist = { pid -> viewModel.addToPlaylist(pid, target.id) },
+                    onCreateNewPlaylist = { name -> viewModel.createPlaylist(name, target.id) }
+                )
+            }
+
+            infoDialogTarget?.let { target ->
+                MediaTechnicalInfoDialog(
+                    media = target,
+                    techInfo = if (target.id == playbackState.currentMedia?.id) viewModel.getCurrentMediaTechnicalInfo() else null,
+                    onDismiss = { infoDialogTarget = null }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AmbientGlowBackdrop(isDarkSurface: Boolean) {
+    val amberAlpha = if (isDarkSurface) 0.14f else 0.08f
+    val cyanAlpha = if (isDarkSurface) 0.12f else 0.07f
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val topRightCenter = Offset(x = size.width * 0.9f, y = size.height * 0.08f)
+        val topRightRadius = size.maxDimension * 0.55f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(AmberGold.copy(alpha = amberAlpha), Color.Transparent),
+                center = topRightCenter,
+                radius = topRightRadius
+            ),
+            radius = topRightRadius,
+            center = topRightCenter
+        )
+
+        val bottomLeftCenter = Offset(x = size.width * 0.12f, y = size.height * 0.85f)
+        val bottomLeftRadius = size.maxDimension * 0.58f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(ElectricCyan.copy(alpha = cyanAlpha), Color.Transparent),
+                center = bottomLeftCenter,
+                radius = bottomLeftRadius
+            ),
+            radius = bottomLeftRadius,
+            center = bottomLeftCenter
+        )
+    }
+}
+
+@Composable
+private fun FloatingBottomDock(
+    navItems: List<Triple<Any, String, Pair<ImageVector, ImageVector>>>,
+    isSelected: (Any) -> Boolean,
+    onSelect: (Any) -> Unit
+) {
+    val dockShape = RoundedCornerShape(26.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .border(
+                width = 1.dp,
+                brush = Brush.horizontalGradient(
+                    listOf(
+                        AmberGold.copy(alpha = 0.35f),
+                        ElectricCyan.copy(alpha = 0.28f),
+                        AmberGold.copy(alpha = 0.35f)
+                    )
+                ),
+                shape = dockShape
+            ),
+        shape = dockShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
+        tonalElevation = 10.dp,
+        shadowElevation = 14.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            navItems.forEach { (route, label, icons) ->
+                val selected = isSelected(route)
+                val pillBg by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = tween(220),
+                    label = "dock_pill_bg"
+                )
+                val pillBorder by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = tween(220),
+                    label = "dock_pill_border"
+                )
+                val contentTint by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(220),
+                    label = "dock_content_tint"
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(pillBg)
+                        .border(0.8.dp, pillBorder, RoundedCornerShape(20.dp))
+                        .clickable { onSelect(route) }
+                        .padding(vertical = 6.dp, horizontal = 4.dp)
+                        .testTag("nav_${route::class.simpleName}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        imageVector = if (selected) icons.first else icons.second,
+                        contentDescription = label,
+                        tint = contentTint,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = contentTint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+

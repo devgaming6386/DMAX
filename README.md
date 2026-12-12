@@ -1,11 +1,20 @@
-<div align="center">
+# DevaMax
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Modern Android HD Video & Hi-Fi Audio Media Player built with Kotlin, Jetpack Compose, Media3 (ExoPlayer), and Room.
 
-  <h1>Built with AI Studio</h2>
+## Download APK
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+Anyone can download and install the Android APK directly from GitHub:
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+1. Open the **Releases** tab on the right side of this GitHub repository (or `/releases/latest`).
+2. Download **`DevaMax.apk`** and install it on Android 7.0+ (API 24+).
+3. Alternatively, download the build artifact from **Actions -> Build DevaMax APK** or use `.build-outputs/app-debug.apk` if present in the repository.
 
-</div>
+## Build Locally
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+Output APK path:
+`app/build/outputs/apk/debug/app-debug.apk`
