@@ -26,9 +26,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -38,6 +40,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -98,6 +101,13 @@ fun LibraryScreen(
     onAddToPlaylist: (MediaItemEntity) -> Unit,
     onShowInfo: (MediaItemEntity) -> Unit,
     onDeleteMedia: (MediaItemEntity) -> Unit,
+    linkedFoldersCount: Int = 0,
+    isScanning: Boolean = false,
+    onScanFolder: () -> Unit = {},
+    onScanMovies: () -> Unit = {},
+    onScanMusic: () -> Unit = {},
+    onScanDcim: () -> Unit = {},
+    onRescanFolders: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
@@ -256,6 +266,34 @@ fun LibraryScreen(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.52f),
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .border(0.7.dp, ElectricCyan.copy(alpha = 0.45f), CircleShape)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onOpenStreamDialog)
+                                    .testTag("quick_stream_url")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Link,
+                                        contentDescription = strings.addStreamUrl,
+                                        tint = ElectricCyan,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = strings.addStreamUrl,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
 
                         Row(
@@ -263,9 +301,18 @@ fun LibraryScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             QuickHeroPill(
+                                icon = Icons.Default.FolderOpen,
+                                label = strings.scanFolder,
+                                accent = AmberGold,
+                                onClick = onScanFolder,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("quick_scan_folder")
+                            )
+                            QuickHeroPill(
                                 icon = Icons.Default.VideoLibrary,
                                 label = strings.pickVideo,
-                                accent = AmberGold,
+                                accent = ElectricCyan,
                                 onClick = onPickVideo,
                                 modifier = Modifier
                                     .weight(1f)
@@ -274,21 +321,143 @@ fun LibraryScreen(
                             QuickHeroPill(
                                 icon = Icons.Default.MusicNote,
                                 label = strings.pickAudioOrFile,
-                                accent = ElectricCyan,
+                                accent = CoralRose,
                                 onClick = onPickAudio,
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("quick_pick_audio")
                             )
-                            QuickHeroPill(
-                                icon = Icons.Default.Link,
-                                label = strings.addStreamUrl,
-                                accent = CoralRose,
-                                onClick = onOpenStreamDialog,
+                        }
+                    }
+                }
+
+                if (isScanning) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape),
+                        color = AmberGold
+                    )
+                }
+
+                // Phone Media Folder Grant / Auto-Sync Card
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            0.9.dp,
+                            Brush.horizontalGradient(
+                                listOf(
+                                    AmberGold.copy(alpha = 0.45f),
+                                    ElectricCyan.copy(alpha = 0.35f)
+                                )
+                            ),
+                            RoundedCornerShape(18.dp)
+                        )
+                        .testTag("library_grant_folder_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(AmberGold.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.FolderOpen,
+                                    contentDescription = strings.scanFolder,
+                                    tint = AmberGold,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (linkedFoldersCount == 0) strings.autoDiscoverTitle else "${strings.linkedFoldersCount}: $linkedFoldersCount",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = strings.mediaAccessSubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (linkedFoldersCount > 0) {
+                                IconButton(
+                                    onClick = onRescanFolders,
+                                    modifier = Modifier.testTag("library_rescan_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = strings.rescanFolders,
+                                        tint = ElectricCyan
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedButton(
+                                onClick = onScanMovies,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .testTag("quick_stream_url")
-                            )
+                                    .testTag("library_allow_movies_btn")
+                            ) {
+                                Icon(Icons.Default.VideoLibrary, null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(strings.allowMoviesFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = onScanMusic,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("library_allow_music_btn")
+                            ) {
+                                Icon(Icons.Default.MusicNote, null, tint = CoralRose, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(strings.allowMusicFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedButton(
+                                onClick = onScanDcim,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(strings.allowDcimFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = onScanFolder,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(strings.anyFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
@@ -534,16 +703,26 @@ fun LibraryScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
-                        onClick = onOpenAddSheet,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Icon(Icons.Default.Add, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(strings.addMedia)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = onScanFolder,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(Icons.Default.FolderOpen, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.scanFolder)
+                        }
+                        OutlinedButton(
+                            onClick = onOpenAddSheet,
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(Icons.Default.Add, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.addMedia)
+                        }
                     }
                 }
             }

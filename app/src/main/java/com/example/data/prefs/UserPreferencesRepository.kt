@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.i18n.AppLanguage
 import com.example.ui.theme.AppThemeMode
@@ -33,7 +34,9 @@ data class UserPreferences(
     val eqCustomGainsCsv: String = "0,0,0,0,0",
     val bassBoostStrength: Int = 250,
     val virtualizerStrength: Int = 200,
-    val preampGainMb: Int = 0
+    val preampGainMb: Int = 0,
+    val linkedFolderUris: Set<String> = emptySet(),
+    val hasSeenMediaPrompt: Boolean = false
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -55,6 +58,8 @@ class UserPreferencesRepository(private val context: Context) {
         val BASS_BOOST = intPreferencesKey("bass_boost_strength")
         val VIRTUALIZER = intPreferencesKey("virtualizer_strength")
         val PREAMP_GAIN = intPreferencesKey("preamp_gain_mb")
+        val LINKED_FOLDERS = stringSetPreferencesKey("linked_folder_uris")
+        val HAS_SEEN_MEDIA_PROMPT = booleanPreferencesKey("has_seen_media_prompt")
     }
 
     val preferences: Flow<UserPreferences> = context.devaMaxPrefs.data.map { prefs ->
@@ -78,7 +83,9 @@ class UserPreferencesRepository(private val context: Context) {
             eqCustomGainsCsv = prefs[Keys.EQ_BANDS_CSV] ?: "0,0,0,0,0",
             bassBoostStrength = prefs[Keys.BASS_BOOST] ?: 250,
             virtualizerStrength = prefs[Keys.VIRTUALIZER] ?: 200,
-            preampGainMb = prefs[Keys.PREAMP_GAIN] ?: 0
+            preampGainMb = prefs[Keys.PREAMP_GAIN] ?: 0,
+            linkedFolderUris = prefs[Keys.LINKED_FOLDERS] ?: emptySet(),
+            hasSeenMediaPrompt = prefs[Keys.HAS_SEEN_MEDIA_PROMPT] ?: false
         )
     }
 
@@ -134,5 +141,23 @@ class UserPreferencesRepository(private val context: Context) {
             it[Keys.VIRTUALIZER] = virtualizerStrength
             it[Keys.PREAMP_GAIN] = preampGainMb
         }
+    }
+
+    suspend fun addLinkedFolderUri(uriString: String) {
+        context.devaMaxPrefs.edit { prefs ->
+            val current = prefs[Keys.LINKED_FOLDERS] ?: emptySet()
+            prefs[Keys.LINKED_FOLDERS] = current + uriString
+        }
+    }
+
+    suspend fun removeLinkedFolderUri(uriString: String) {
+        context.devaMaxPrefs.edit { prefs ->
+            val current = prefs[Keys.LINKED_FOLDERS] ?: emptySet()
+            prefs[Keys.LINKED_FOLDERS] = current - uriString
+        }
+    }
+
+    suspend fun setHasSeenMediaPrompt(seen: Boolean) {
+        context.devaMaxPrefs.edit { it[Keys.HAS_SEEN_MEDIA_PROMPT] = seen }
     }
 }

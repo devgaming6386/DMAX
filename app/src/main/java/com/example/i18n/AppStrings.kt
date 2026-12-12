@@ -112,7 +112,22 @@ data class AppStrings(
     val durationLabel: String = "Duration",
     val sourceLabel: String = "Source",
     val resolutionLabel: String = "Resolution",
-    val sampleBuiltIn: String = "Built-in Studio Sample"
+    val sampleBuiltIn: String = "Built-in Studio Sample",
+    val scanFolder: String = "Scan Folder",
+    val mediaAccessTitle: String = "Phone Media & Permissions",
+    val mediaAccessSubtitle: String = "Grant folder access so phone videos and songs load into DevaMax",
+    val linkedFoldersCount: String = "Linked Folders",
+    val rescanFolders: String = "Rescan",
+    val openAppPermissions: String = "System App Permissions",
+    val notificationPermission: String = "Playback Notification",
+    val grantPermission: String = "Allow",
+    val autoDiscoverTitle: String = "Load All Phone Videos & Songs",
+    val autoDiscoverSubtitle: String = "Tap below to allow your Movies, Music, or Download folder once. DevaMax will automatically load every video, movie, and song here.",
+    val allowMoviesFolder: String = "Movies & Videos",
+    val allowMusicFolder: String = "Music & Songs",
+    val allowDcimFolder: String = "Camera / DCIM",
+    val anyFolder: String = "Other Folder",
+    val notNow: String = "Not Now"
 )
 
 fun englishStrings(): AppStrings = AppStrings()

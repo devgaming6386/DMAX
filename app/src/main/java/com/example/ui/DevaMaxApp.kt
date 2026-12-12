@@ -1,5 +1,8 @@
 package com.example.ui
 
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,14 +46,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +87,7 @@ import com.example.i18n.LocalAppStrings
 import com.example.i18n.stringsForLanguage
 import com.example.ui.components.AddMediaSheet
 import com.example.ui.components.AddToPlaylistDialog
+import com.example.ui.components.MediaPermissionGuideDialog
 import com.example.ui.components.MediaTechnicalInfoDialog
 import com.example.ui.components.MiniPlayerBar
 import com.example.ui.components.StreamUrlDialog
@@ -118,6 +129,17 @@ fun DevaMaxApp(
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
     val eqBands by viewModel.eqBands.collectAsStateWithLifecycle()
+    val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
+    val importStatusMessage by viewModel.importStatusMessage.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(importStatusMessage) {
+        val msg = importStatusMessage
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearImportStatus()
+        }
+    }
 
     val currentMediaId = playbackState.currentMedia?.id
     val bookmarksFlow = remember(currentMediaId) {
@@ -146,6 +168,14 @@ fun DevaMaxApp(
         }
     }
 
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        if (treeUri != null) {
+            viewModel.linkAndScanFolder(treeUri)
+        }
+    }
+
     val subtitlePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -159,13 +189,40 @@ fun DevaMaxApp(
     val currentDestination = navBackStackEntry?.destination
     val isOnPlayerScreen = currentDestination?.hasRoute<NowPlayingRoute>() == true
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshLibraryOnResume()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val launchPickVideos = {
         videoPickerLauncher.launch(
             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
         )
     }
     val launchPickAudioFiles = {
-        audioFilePickerLauncher.launch(arrayOf("audio/*", "video/*"))
+        audioFilePickerLauncher.launch(arrayOf("audio/*", "video/*", "application/ogg"))
+    }
+    val launchScanFolder = {
+        folderPickerLauncher.launch(null)
+    }
+    val launchScanMovies = {
+        folderPickerLauncher.launch(externalFolderInitialUri("Movies"))
+    }
+    val launchScanMusic = {
+        folderPickerLauncher.launch(externalFolderInitialUri("Music"))
+    }
+    val launchScanDcim = {
+        folderPickerLauncher.launch(externalFolderInitialUri("DCIM"))
+    }
+
+    var showMediaGuide by remember(prefs.hasSeenMediaPrompt, prefs.linkedFolderUris.isEmpty()) {
+        mutableStateOf(!prefs.hasSeenMediaPrompt && prefs.linkedFolderUris.isEmpty())
     }
 
     CompositionLocalProvider(
@@ -203,6 +260,12 @@ fun DevaMaxApp(
 
                 Scaffold(
                     containerColor = Color.Transparent,
+                    snackbarHost = {
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = Modifier.padding(bottom = if (!isOnPlayerScreen && !useNavRail) 136.dp else 16.dp)
+                        )
+                    },
                     contentWindowInsets = if (isOnPlayerScreen) WindowInsets(0) else WindowInsets.safeDrawing
                 ) { innerPadding ->
                     Row(
@@ -285,7 +348,14 @@ fun DevaMaxApp(
                                         onAddToQueue = viewModel::addToQueue,
                                         onAddToPlaylist = { playlistPickerTarget = it },
                                         onShowInfo = { infoDialogTarget = it },
-                                        onDeleteMedia = viewModel::deleteMedia
+                                        onDeleteMedia = viewModel::deleteMedia,
+                                        linkedFoldersCount = prefs.linkedFolderUris.size,
+                                        isScanning = isScanning,
+                                        onScanFolder = launchScanFolder,
+                                        onScanMovies = launchScanMovies,
+                                        onScanMusic = launchScanMusic,
+                                        onScanDcim = launchScanDcim,
+                                        onRescanFolders = viewModel::rescanLinkedFolders
                                     )
                                 }
 
@@ -342,7 +412,15 @@ fun DevaMaxApp(
                                         onSetGestureControls = viewModel::setGestureControls,
                                         onSetBackgroundPlay = viewModel::setBackgroundPlay,
                                         onUpdateSubtitleStyle = viewModel::updateSubtitleStyle,
-                                        onClearHistory = viewModel::clearHistory
+                                        onClearHistory = viewModel::clearHistory,
+                                        isScanning = isScanning,
+                                        onScanFolder = launchScanFolder,
+                                        onScanMovies = launchScanMovies,
+                                        onScanMusic = launchScanMusic,
+                                        onRescanFolders = viewModel::rescanLinkedFolders,
+                                        onUnlinkFolder = viewModel::unlinkFolder,
+                                        onPickVideo = launchPickVideos,
+                                        onPickAudio = launchPickAudioFiles
                                     )
                                 }
 
@@ -495,6 +573,7 @@ fun DevaMaxApp(
             if (showAddSheet) {
                 AddMediaSheet(
                     onDismiss = { showAddSheet = false },
+                    onScanFolder = launchScanFolder,
                     onPickVideos = launchPickVideos,
                     onPickAudioFiles = launchPickAudioFiles,
                     onOpenStreamDialog = { showStreamDialog = true }
@@ -528,8 +607,47 @@ fun DevaMaxApp(
                     onDismiss = { infoDialogTarget = null }
                 )
             }
+
+            if (showMediaGuide) {
+                MediaPermissionGuideDialog(
+                    onDismiss = {
+                        showMediaGuide = false
+                        viewModel.markMediaPromptSeen()
+                    },
+                    onAllowMovies = {
+                        showMediaGuide = false
+                        viewModel.markMediaPromptSeen()
+                        launchScanMovies()
+                    },
+                    onAllowMusic = {
+                        showMediaGuide = false
+                        viewModel.markMediaPromptSeen()
+                        launchScanMusic()
+                    },
+                    onAllowDcim = {
+                        showMediaGuide = false
+                        viewModel.markMediaPromptSeen()
+                        launchScanDcim()
+                    },
+                    onAllowOtherFolder = {
+                        showMediaGuide = false
+                        viewModel.markMediaPromptSeen()
+                        launchScanFolder()
+                    }
+                )
+            }
         }
     }
+}
+
+private fun externalFolderInitialUri(folderName: String): Uri? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+    return runCatching {
+        DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:$folderName"
+        )
+    }.getOrNull()
 }
 
 @Composable

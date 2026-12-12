@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
@@ -583,6 +584,7 @@ fun MiniPlayerBar(
 @Composable
 fun AddMediaSheet(
     onDismiss: () -> Unit,
+    onScanFolder: () -> Unit,
     onPickVideos: () -> Unit,
     onPickAudioFiles: () -> Unit,
     onOpenStreamDialog: () -> Unit
@@ -590,7 +592,7 @@ fun AddMediaSheet(
     val strings = LocalAppStrings.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)
     ) {
         Column(
             modifier = Modifier
@@ -604,6 +606,17 @@ fun AddMediaSheet(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
+            SheetOptionRow(
+                icon = Icons.Default.FolderOpen,
+                title = strings.scanFolder,
+                subtitle = "Music, Movies, Download, DCIM (All Videos & Songs)",
+                accent = AmberGold,
+                testTag = "sheet_scan_folder",
+                onClick = {
+                    onDismiss()
+                    onScanFolder()
+                }
+            )
             SheetOptionRow(
                 icon = Icons.Default.VideoFile,
                 title = strings.pickVideo,
@@ -884,3 +897,100 @@ private fun InfoRow(label: String, value: String) {
         )
     }
 }
+
+@Composable
+fun MediaPermissionGuideDialog(
+    onDismiss: () -> Unit,
+    onAllowMovies: () -> Unit,
+    onAllowMusic: () -> Unit,
+    onAllowDcim: () -> Unit,
+    onAllowOtherFolder: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AmberGold.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FolderOpen,
+                        contentDescription = null,
+                        tint = AmberGold
+                    )
+                }
+                Text(
+                    text = strings.autoDiscoverTitle,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = strings.autoDiscoverSubtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = onAllowMovies,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("guide_allow_movies_btn")
+                ) {
+                    Icon(Icons.Default.VideoFile, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(strings.allowMoviesFolder)
+                }
+                OutlinedButton(
+                    onClick = onAllowMusic,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("guide_allow_music_btn")
+                ) {
+                    Icon(Icons.Default.MusicNote, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(strings.allowMusicFolder)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onAllowDcim,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(strings.allowDcimFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = onAllowOtherFolder,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(strings.anyFolder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("guide_dismiss_btn")
+            ) {
+                Text(strings.notNow)
+            }
+        }
+    )
+}
+

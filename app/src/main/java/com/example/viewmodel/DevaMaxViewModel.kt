@@ -165,11 +165,18 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
     private val _eqBands = MutableStateFlow(audioFxEngine.buildUiBands(listOf(0, 0, 0, 0, 0)))
     val eqBands: StateFlow<List<EqBandUi>> = _eqBands.asStateFlow()
 
+    private val _isScanning = MutableStateFlow(false)
+    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _importStatusMessage = MutableStateFlow<String?>(null)
+    val importStatusMessage: StateFlow<String?> = _importStatusMessage.asStateFlow()
+
     val eqPresets: List<EqPresetUi> = audioFxEngine.builtInPresets
 
     private var positionJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var lastSavedPosTickMs: Long = 0L
+    private var lastAutoRefreshMs: Long = 0L
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -265,6 +272,7 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
     init {
         viewModelScope.launch {
             repository.seedBuiltInSamplesIfEmpty()
+            refreshLibraryInternal(showUpToDateMessage = false)
         }
         connectToPlaybackService()
         observePlayerBridge()
@@ -400,16 +408,110 @@ class DevaMaxViewModel(application: Application) : AndroidViewModel(application)
         _sortOption.value = option
     }
 
+    fun clearImportStatus() {
+        _importStatusMessage.value = null
+    }
+
     fun importMediaUris(uris: List<Uri>, preferredIsVideo: Boolean? = null, autoPlayFirst: Boolean = false) {
         if (uris.isEmpty()) return
         viewModelScope.launch {
             val imported = uris.map { uri ->
                 repository.importLocalUri(uri, preferredIsVideo)
             }
+            if (imported.isNotEmpty()) {
+                if (_selectedFilter.value == LibraryTabFilter.FAVORITES ||
+                    _selectedFilter.value == LibraryTabFilter.STREAMS
+                ) {
+                    _selectedFilter.value = LibraryTabFilter.ALL
+                }
+                _importStatusMessage.value = "${imported.size} media item(s) added"
+            }
             if (autoPlayFirst && imported.isNotEmpty()) {
                 val all = repository.allMedia.first()
                 playMedia(imported.first(), all)
             }
+        }
+    }
+
+    fun markMediaPromptSeen() {
+        viewModelScope.launch {
+            prefsRepo.setHasSeenMediaPrompt(true)
+        }
+    }
+
+    fun refreshLibraryOnResume() {
+        val now = System.currentTimeMillis()
+        if (_isScanning.value || now - lastAutoRefreshMs < 8_000L) return
+        viewModelScope.launch {
+            val added = refreshLibraryInternal(showUpToDateMessage = false)
+            if (added > 0) {
+                _importStatusMessage.value = "$added new media file(s) loaded"
+            }
+        }
+    }
+
+    private suspend fun refreshLibraryInternal(showUpToDateMessage: Boolean): Int {
+        lastAutoRefreshMs = System.currentTimeMillis()
+        var totalAdded = 0
+        totalAdded += runCatching { repository.scanAccessibleMediaStore() }.getOrDefault(0)
+        val folders = prefsRepo.preferences.first().linkedFolderUris
+        folders.forEach { folderStr ->
+            totalAdded += runCatching {
+                repository.scanDocumentTree(Uri.parse(folderStr))
+            }.getOrDefault(0)
+        }
+        if (totalAdded > 0 && (_selectedFilter.value == LibraryTabFilter.FAVORITES ||
+                _selectedFilter.value == LibraryTabFilter.STREAMS)
+        ) {
+            _selectedFilter.value = LibraryTabFilter.ALL
+        }
+        if (showUpToDateMessage) {
+            _importStatusMessage.value = if (totalAdded > 0) {
+                "$totalAdded new media file(s) added"
+            } else {
+                "All linked folders are up to date"
+            }
+        }
+        return totalAdded
+    }
+
+    fun linkAndScanFolder(treeUri: Uri) {
+        viewModelScope.launch {
+            _isScanning.value = true
+            try {
+                prefsRepo.setHasSeenMediaPrompt(true)
+                prefsRepo.addLinkedFolderUri(treeUri.toString())
+                val added = repository.scanDocumentTree(treeUri)
+                if (_selectedFilter.value == LibraryTabFilter.FAVORITES ||
+                    _selectedFilter.value == LibraryTabFilter.STREAMS
+                ) {
+                    _selectedFilter.value = LibraryTabFilter.ALL
+                }
+                _importStatusMessage.value = if (added > 0) {
+                    "$added media file(s) found & added"
+                } else {
+                    "Folder linked • Library is up to date"
+                }
+            } finally {
+                _isScanning.value = false
+            }
+        }
+    }
+
+    fun rescanLinkedFolders() {
+        viewModelScope.launch {
+            _isScanning.value = true
+            try {
+                refreshLibraryInternal(showUpToDateMessage = true)
+            } finally {
+                _isScanning.value = false
+            }
+        }
+    }
+
+    fun unlinkFolder(uriString: String) {
+        viewModelScope.launch {
+            prefsRepo.removeLinkedFolderUri(uriString)
         }
     }
 

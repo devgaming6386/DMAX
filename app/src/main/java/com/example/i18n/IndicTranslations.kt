@@ -108,7 +108,22 @@ fun hindiStrings() = AppStrings(
     durationLabel = "अवधि",
     sourceLabel = "स्रोत",
     resolutionLabel = "रेज़ोल्यूशन",
-    sampleBuiltIn = "बिल्ट-इन स्टूडियो सैंपल"
+    sampleBuiltIn = "बिल्ट-इन स्टूडियो सैंपल",
+    scanFolder = "फ़ोल्डर स्कैन",
+    mediaAccessTitle = "फ़ोन मीडिया और अनुमतियाँ",
+    mediaAccessSubtitle = "फ़ोन के वीडियो और गाने चलाने के लिए फ़ोल्डर एक्सेस दें",
+    linkedFoldersCount = "लिंक किए गए फ़ोल्डर",
+    rescanFolders = "री-स्कैन",
+    openAppPermissions = "सिस्टम ऐप सेटिंग्स",
+    notificationPermission = "प्लेबैक नोटिफ़िकेशन",
+    grantPermission = "अनुमति दें",
+    autoDiscoverTitle = "फ़ोन के सभी वीडियो और गाने लोड करें",
+    autoDiscoverSubtitle = "एक बार अपने Movies या Music फ़ोल्डर को अनुमति दें। उसके बाद DevaMax खुद ही सारी फ़िल्में, वीडियो और गाने दिखा देगा।",
+    allowMoviesFolder = "फ़िल्में और वीडियो",
+    allowMusicFolder = "गाने और संगीत",
+    allowDcimFolder = "कैमरा / DCIM",
+    anyFolder = "अन्य फ़ोल्डर",
+    notNow = "अभी नहीं"
 )
 
 fun bengaliStrings() = AppStrings(
